@@ -34,7 +34,7 @@ jobs:
         run: composer validate --no-check-publish
 
       - name: Mettre en cache les dépendances
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.composer/cache
           key: composer-${{ hashFiles('composer.lock') }}
