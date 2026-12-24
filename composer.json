@@ -1,0 +1,52 @@
+{
+    "name": "mabika/mabdjulu",
+    "description": "MabDJULU — framework PHP MVC orienté développement rapide (routage par segments, middlewares, CLI mabika, migrations, seeds).",
+    "type": "project",
+    "license": "MIT",
+    "require-dev": {
+        "mikey179/vfsstream": "^1.6",
+        "phpunit/phpunit": "^10.5.16",
+        "phpstan/phpstan": "^1.12 || ^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        },
+        "exclude-from-classmap": [
+            "**/Database/Migrations/**",
+            "app/Perso/Database/Copies/**",
+            "app/Perso/Database/Seeds/data/**"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\Support\\": "tests/_support"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "php tools/lint.php",
+        "analyse": "phpstan analyse --no-progress",
+        "serve": "php -S 127.0.0.1:8000 -t public public/index.php",
+        "check": [
+            "@lint",
+            "@analyse",
+            "@test"
+        ],
+        "mabika": "php mabika",
+        "worker": "frankenphp php-server --root public --worker public/worker.php"
+    },
+    "require": {
+        "php": ">=8.2",
+        "nyholm/psr7": "^1.8",
+        "psr/container": "^2.0",
+        "psr/http-factory": "^1.0",
+        "psr/http-server-handler": "^1.0",
+        "psr/http-server-middleware": "^1.0"
+    }
+}

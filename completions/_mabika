@@ -1,0 +1,48 @@
+#compdef mabika
+
+# Autocomplétion zsh pour le CLI MabDJULU (mabika)
+# Usage : ajouter "completions" au fpath puis :
+#   compinit && autoload -U compinit
+
+_mabika() {
+    local -a commandes
+    commandes=(
+        'migrate:Migrations générales (data)'
+        'particulier:Migrations particuliers'
+        'run:Migrations particuliers'
+        'all:Toutes les migrations'
+        'rollback:Annuler le dernier batch'
+        'rollbackplus:Annuler pour particuliers'
+        'fresh:Tout supprimer + remigrer'
+        'freshplus:Fresh pour particuliers'
+        'freshall:Tout fresh'
+        'status:État des migrations'
+        'seed:Exécuter tous les seeders'
+        'create:Scaffolding (migration|seeder|controller|model|view|all)'
+        'logs:Lister les journaux'
+        'db:backup:Sauvegarder les bases SQLite'
+        'help:Aide'
+        'm:Alias migrate'
+        'mp:Alias particulier'
+        'rb:Alias rollback'
+        'rbp:Alias rollbackplus'
+        'f:Alias fresh'
+        'fp:Alias freshplus'
+        'fa:Alias freshall'
+        'st:Alias status'
+        's:Alias seed'
+        'c:Alias create'
+        'l:Alias logs'
+        'lt:Alias logs:tail'
+    )
+
+    if (( CURRENT == 2 )); then
+        _describe 'commande' commandes
+    elif [[ $words[2] == (create|c) ]]; then
+        _values 'type' migration seeder controller model view all
+    elif [[ $words[2] == (logs|l) ]]; then
+        _values 'sous-commande' 'show[Journal du jour]' 'tail[Suivi en direct]' 'clear[Vider]' 'prune[Nettoyage]'
+    fi
+}
+
+_mabika "$@"

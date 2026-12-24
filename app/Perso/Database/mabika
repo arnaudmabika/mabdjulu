@@ -1,0 +1,900 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__FILE__, 4) . '/vendor/autoload.php';
+
+use App\Perso\LogsPerso;
+use App\Perso\SQLPerso;
+
+class Migrator
+{
+    private \PDO $db;
+    private string $migrationsTable = 'migrations';
+    private string $seedsTable = 'seeds';
+
+    /**
+     * Groupes de migrations : nom => [namespace, libellé].
+     *
+     * « core » contient les migrations du framework (authentification) ;
+     * « app » contient les migrations de l'application, hors de app/Perso/.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const GROUPES = [
+        'core' => ['App\\Perso\\Database\\Migrations', 'cœur'],
+        'app'  => ['App\\Database\\Migrations', 'application'],
+    ];
+
+    /** Alias acceptés en ligne de commande (compatibilité ascendante). */
+    private const ALIAS_GROUPES = [
+        'core' => 'core', 'data' => 'core',
+        'app' => 'app', 'particuliers' => 'app', 'particulier' => 'app', 'run' => 'app',
+    ];
+
+    /** Anciens noms de groupe enregistrés en base (ne pas rejouer une migration). */
+    private const ALIAS_ENREGISTRES = [
+        'core' => ['core', 'data'],
+        'app'  => ['app', 'particuliers'],
+    ];
+
+    public function __construct(string $dbName = '')
+    {
+        $this->db = SQLPerso::sqlite3($dbName);
+        $this->initTracking();
+    }
+
+    private function initTracking(): void
+    {
+        $this->ensureTrackingTable($this->db, $this->migrationsTable);
+        $this->ensureTrackingTable($this->db, $this->seedsTable);
+    }
+
+    /** Normalise un nom de groupe (alias, casse). */
+    private function groupe(string $group): string
+    {
+        return self::ALIAS_GROUPES[strtolower($group)] ?? 'core';
+    }
+
+    /** Dossier absolu des fichiers d'un groupe. */
+    private function chemin(string $groupe): string
+    {
+        return $groupe === 'app'
+            ? dirname(__DIR__, 2) . '/Database/Migrations'
+            : __DIR__ . '/Migrations/data';
+    }
+
+    /** Namespace PHP des migrations d'un groupe. */
+    private function namespaceGroupe(string $groupe): string
+    {
+        return self::GROUPES[$groupe][0];
+    }
+
+    private function libelle(string $groupe): string
+    {
+        return self::GROUPES[$groupe][1];
+    }
+
+    private function ensureTrackingTable(\PDO $pdo, string $table): void
+    {
+        $stmt = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='$table'");
+        if (!$stmt->fetch()) {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `$table` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT,
+                `version` VARCHAR(255) NOT NULL,
+                `class` VARCHAR(255) NOT NULL,
+                `namespace` VARCHAR(255) NOT NULL DEFAULT '',
+                `group` VARCHAR(255) NOT NULL DEFAULT 'default',
+                `time` INTEGER NOT NULL,
+                `batch` INTEGER NOT NULL
+            )");
+        }
+    }
+
+    // ── MIGRATE ──────────────────────────────────────────────────────────
+
+    public function migrate(string $group = 'core'): int
+    {
+        $groupe = $this->groupe($group);
+        $path = $this->chemin($groupe);
+        $namespace = $this->namespaceGroupe($groupe);
+        $label = $this->libelle($groupe);
+
+        $files = glob($path . '/*.php') ?: [];
+        sort($files);
+        if (empty($files)) {
+            echo "ℹ Aucun fichier de migration dans $path\n";
+            return 0;
+        }
+
+        $batch = $this->nextBatch($this->db);
+        $count = 0;
+
+        foreach ($files as $file) {
+            $version = basename($file, '.php');
+            if ($this->alreadyMigrated($this->db, $version, $groupe)) {
+                echo "✓ $version déjà migré\n";
+                continue;
+            }
+
+            require_once $file;
+            $className = "$namespace\\$version";
+            if (!class_exists($className)) {
+                // Ancien namespace des migrations déplacées depuis app/Perso/.
+                $ancien = 'App\\Perso\\Database\\Migrations\\' . $version;
+                if (class_exists($ancien)) {
+                    $className = $ancien;
+                }
+            }
+            if (!class_exists($className)) {
+                echo "✗ Classe $className introuvable\n";
+                continue;
+            }
+
+            try {
+                $this->db->beginTransaction();
+                $migration = new $className();
+                $migration->up();
+                $this->recordMigration($this->db, $version, $className, $namespace, $groupe, $batch);
+                $this->db->commit();
+                echo "✓ $version appliquée (batch: $batch)\n";
+                $count++;
+            } catch (\Throwable $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                echo "✗ $version: " . $e->getMessage() . "\n";
+            }
+        }
+
+        echo "\nTotal: $count nouvelle(s) migration(s) $label\n";
+        return $count;
+    }
+
+    // ── ROLLBACK ─────────────────────────────────────────────────────────
+
+    public function rollback(?int $batch = null, string $group = 'core'): int
+    {
+        $groupe = $this->groupe($group);
+        $groupes = self::ALIAS_ENREGISTRES[$groupe] ?? [$groupe];
+        $path = $this->chemin($groupe);
+        $namespace = $this->namespaceGroupe($groupe);
+
+        $in = implode(',', array_fill(0, count($groupes), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT version, class, batch FROM {$this->migrationsTable}
+             WHERE `group` IN ($in) ORDER BY id DESC"
+        );
+        $stmt->execute($groupes);
+        $migrations = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        if (empty($migrations)) {
+            echo "Aucune migration à annuler\n";
+            return 0;
+        }
+
+        if ($batch === null) {
+            $batch = max(array_map(static fn(array $m): int => (int) $m['batch'], $migrations));
+        }
+        $migrations = array_values(array_filter(
+            $migrations,
+            static fn(array $m): bool => (int) $m['batch'] === (int) $batch
+        ));
+
+        $count = 0;
+        foreach ($migrations as $m) {
+            $version = (string) $m['version'];
+            $file = $path . '/' . $version . '.php';
+            if (!file_exists($file)) {
+                // Migration déplacée : chercher dans l'autre groupe.
+                $autre = $this->chemin($groupe === 'app' ? 'core' : 'app') . '/' . $version . '.php';
+                if (file_exists($autre)) {
+                    $file = $autre;
+                }
+            }
+            if (!file_exists($file)) {
+                echo "✗ Fichier $file introuvable\n";
+                continue;
+            }
+            require_once $file;
+
+            $className = (string) $m['class'];
+            if (!class_exists($className)) {
+                foreach ([$namespace . '\\' . $version, 'App\\Perso\\Database\\Migrations\\' . $version] as $candidat) {
+                    if (class_exists($candidat)) {
+                        $className = $candidat;
+                        break;
+                    }
+                }
+            }
+            if (!class_exists($className)) {
+                echo "✗ Classe {$m['class']} introuvable\n";
+                continue;
+            }
+
+            try {
+                $this->db->beginTransaction();
+                $instance = new $className();
+                $instance->down();
+                $delete = $this->db->prepare(
+                    "DELETE FROM {$this->migrationsTable} WHERE version = ? AND `group` IN ($in)"
+                );
+                $delete->execute(array_merge([$version], $groupes));
+                $this->db->commit();
+                echo "✓ {$version} annulée\n";
+                $count++;
+            } catch (\Throwable $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                echo "✗ {$version}: " . $e->getMessage() . "\n";
+            }
+        }
+        echo "\nTotal: $count migration(s) annulée(s)\n";
+        return $count;
+    }
+
+    // ── SEED ─────────────────────────────────────────────────────────────
+
+    public function seed(string $seederClass = ''): int
+    {
+        $path = __DIR__ . '/Seeds/data';
+        $namespace = 'App\\Perso\\Database\\Seeds';
+        $files = $seederClass ? [$path . "/$seederClass.php"] : glob($path . '/*.php');
+        sort($files);
+
+        if (empty($files)) {
+            echo "ℹ Aucun seeder trouvé\n";
+            return 0;
+        }
+
+        $count = 0;
+        foreach ($files as $file) {
+            $version = basename($file, '.php');
+            $className = "$namespace\\$version";
+            require_once $file;
+            if (!class_exists($className)) {
+                echo "✗ Classe $className introuvable\n";
+                continue;
+            }
+            try {
+                $seeder = new $className();
+                $seeder->run();
+                $this->recordSeed($version, $className);
+                echo "✓ $version exécuté\n";
+                $count++;
+            } catch (\Throwable $e) {
+                echo "✗ $version: " . $e->getMessage() . "\n";
+            }
+        }
+        echo "\nTotal: $count seeder(s) exécuté(s)\n";
+        return $count;
+    }
+
+    // ── STATUS ───────────────────────────────────────────────────────────
+
+    public function status(): void
+    {
+        foreach (['core', 'app'] as $grp) {
+            $groupes = self::ALIAS_ENREGISTRES[$grp] ?? [$grp];
+            $in = implode(',', array_fill(0, count($groupes), '?'));
+            echo "\n📊 Migrations " . $this->libelle($grp) . " (" . $this->chemin($grp) . "):\n";
+            echo str_repeat('─', 80) . "\n";
+            printf("%-30s %-10s %-20s\n", 'Version', 'Batch', 'Appliquée le');
+            echo str_repeat('─', 80) . "\n";
+
+            $stmt = $this->db->prepare("SELECT version, batch, datetime(time, 'unixepoch') AS at
+                                        FROM {$this->migrationsTable} WHERE `group` IN ($in)
+                                        ORDER BY batch DESC, id DESC");
+            $stmt->execute($groupes);
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            foreach ($rows as $r) {
+                printf("%-30s %-10d %-20s\n", $r['version'], $r['batch'], $r['at']);
+            }
+            echo "Total: " . count($rows) . " migration(s)\n";
+        }
+    }
+
+    // ── FRESH ────────────────────────────────────────────────────────────
+
+    public function fresh(string $group = 'core'): void
+    {
+        $this->rollback(null, $group);
+        $this->migrate($group);
+    }
+
+    // ── CREATE MIGRATION ─────────────────────────────────────────────────
+
+    public function createMigration(string $name, string $group = 'app'): void
+    {
+        $name = preg_replace('/[^a-zA-Z0-9_]/', '', $name);
+        if (empty($name)) {
+            echo "✗ Nom de migration invalide\n";
+            return;
+        }
+        $groupe = $this->groupe($group);
+        $path = $this->chemin($groupe);
+        if (!is_dir($path)) {
+            mkdir($path, 0755, true);
+        }
+        $file = "$path/$name.php";
+        if (file_exists($file)) {
+            echo "✗ La migration $name existe déjà\n";
+            return;
+        }
+        $namespace = $this->namespaceGroupe($groupe);
+        $useMigration = $groupe === 'app'
+            ? "\nuse App\\Perso\\Database\\Migrations\\Migration;"
+            : '';
+        $content = <<<PHP
+<?php
+
+declare(strict_types=1);
+
+namespace $namespace;
+$useMigration
+
+class $name extends Migration
+{
+    public function up(): void
+    {
+        \$this->forge->createTable('table_name', [
+            'id' => \$this->integer(true),
+            'created_at' => \$this->datetime() . ' DEFAULT NULL',
+        ], ['id']);
+    }
+
+    public function down(): void
+    {
+        \$this->forge->dropTable('table_name');
+    }
+}
+
+PHP;
+        file_put_contents($file, $content);
+        echo "✓ Migration $name créée dans $group\n";
+    }
+
+    // ── CREATE SEEDER ────────────────────────────────────────────────────
+
+    public function createSeeder(string $name): void
+    {
+        $name = preg_replace('/[^a-zA-Z0-9_]/', '', $name);
+        if (empty($name)) {
+            echo "✗ Nom de seeder invalide\n";
+            return;
+        }
+        $path = __DIR__ . '/Seeds/data';
+        if (!is_dir($path)) {
+            mkdir($path, 0755, true);
+        }
+        $file = "$path/$name.php";
+        if (file_exists($file)) {
+            echo "✗ Le seeder $name existe déjà\n";
+            return;
+        }
+        $namespace = 'App\\Perso\\Database\\Seeds';
+        $content = <<<PHP
+<?php
+
+declare(strict_types=1);
+
+namespace $namespace;
+
+class $name extends Seeder
+{
+    public function run(): void
+    {
+        // \$this->db->exec("DELETE FROM sqlite_sequence WHERE name='table_name'");
+        // \$stmt = \$this->db->prepare("INSERT INTO table_name (col) VALUES (:val)");
+        // \$stmt->execute([':val' => \$this->faker->name]);
+        echo "$name exécuté.\n";
+    }
+}
+
+PHP;
+        file_put_contents($file, $content);
+        echo "✓ Seeder $name créé\n";
+    }
+
+    // ── CREATE CONTROLLER / MODEL / VIEW ───────────────────────────────
+
+    public function createfile(string $type, string $name): void
+    {
+        $name = trim($name);
+        if (empty($name)) {
+            echo "✗ Nom invalide\n";
+            return;
+        }
+
+        $camelName = $this->kebabToCamel($name);
+        $viewName = mb_strtolower($name);
+
+        if ($type === 'controller' || $type === 'all') {
+            $target = dirname(__DIR__, 2) . '/Controllers/' . $camelName . '.php';
+            if (file_exists($target)) {
+                echo "✗ Le controller $camelName existe déjà\n"; return;
+            }
+            $content = file_get_contents(__DIR__ . '/Copies/LeControleur.php');
+            $content = str_replace('LeControleur', $camelName, $content);
+            $content = str_replace(
+                "new \App\Models\UsersModels()",
+                "new \App\Models\\" . $camelName . "Models()",
+                $content
+            );
+            $content = str_replace(
+                "// viewsAll",
+                "viewsAll",
+                $content
+            );
+            file_put_contents($target, $content);
+            echo "✓ Controller $camelName créé\n";
+        }
+
+        if ($type === 'model' || $type === 'all') {
+            $target = dirname(__DIR__, 2) . '/Models/' . $camelName . 'Models.php';
+            if (file_exists($target)) {
+                echo "✗ Le model {$camelName}Models existe déjà\n"; return;
+            }
+            $content = file_get_contents(__DIR__ . '/Copies/LeModels.php');
+            $content = str_replace('LeModels', $camelName . 'Models', $content);
+            $content = str_replace(
+                "new \App\Models\UsersModels()",
+                "new \App\Models\\" . $camelName . "Models()",
+                $content
+            );
+            file_put_contents($target, $content);
+            echo "✓ Model {$camelName}Models créé\n";
+        }
+
+        if ($type === 'view' || $type === 'all') {
+            $viewDir = dirname(__DIR__, 2) . '/Views/' . $viewName;
+            $viewFile = $viewDir . '/index.php';
+            if (!is_dir($viewDir)) mkdir($viewDir, 0777, true);
+            if (!file_exists($viewFile)) {
+                $content = file_get_contents(__DIR__ . '/Copies/LaViews.php');
+                $content = str_replace('LaViews', mb_strtoupper($viewName), $content);
+                file_put_contents($viewFile, $content);
+                echo "✓ Vue {$viewName}/index.php créée\n";
+            }
+        }
+    }
+
+    private function kebabToCamel(string $name): string
+    {
+        $parts = preg_split('/[-_]/', $name);
+        return implode('', array_map('ucfirst', $parts));
+    }
+
+    // ── HELPERS ──────────────────────────────────────────────────────────
+
+    private function alreadyMigrated(\PDO $pdo, string $version, string $group): bool
+    {
+        $groupes = self::ALIAS_ENREGISTRES[$group] ?? [$group];
+        $in = implode(',', array_fill(0, count($groupes), '?'));
+        $stmt = $pdo->prepare("SELECT 1 FROM {$this->migrationsTable}
+                               WHERE version = ? AND `group` IN ($in)");
+        $stmt->execute(array_merge([$version], $groupes));
+        return (bool) $stmt->fetch();
+    }
+
+    private function recordMigration(\PDO $pdo, string $version, string $class, string $namespace, string $group, int $batch): void
+    {
+        $stmt = $pdo->prepare("INSERT INTO {$this->migrationsTable}
+            (version, class, namespace, `group`, time, batch) VALUES (?,?,?,?,?,?)");
+        $stmt->execute([$version, $class, $namespace, $group, time(), $batch]);
+    }
+
+    private function recordSeed(string $version, string $class): void
+    {
+        $stmt = $this->db->prepare("INSERT INTO {$this->seedsTable}
+            (version, class, namespace, `group`, time, batch) VALUES (?,?,'App\\\\Perso\\\\Database\\\\Seeds','seeds',?,1)");
+        $stmt->execute([$version, $class, time()]);
+    }
+
+    private function nextBatch(\PDO $pdo): int
+    {
+        $stmt = $pdo->query("SELECT COALESCE(MAX(batch), 0) + 1 AS nb FROM {$this->migrationsTable}");
+        return (int) $stmt->fetch(\PDO::FETCH_ASSOC)['nb'];
+    }
+}
+
+// ── LOGS (LogsPerso) ─────────────────────────────────────────────────────────
+
+class LogsCli
+{
+    private string $logDir;
+
+    public function __construct(string $logDir = '')
+    {
+        $this->logDir = rtrim($logDir ?: dirname(__FILE__, 4) . '/writable/logs/', '/') . '/';
+    }
+
+    /**
+     * Regroupe les fichiers .log par canal (préfixe du fichier).
+     *
+     * @return array<string, list<string>> canal => liste de chemins
+     */
+    private function canaux(): array
+    {
+        $canaux = [];
+        foreach (glob($this->logDir . '*.log') ?: [] as $fichier) {
+            $base = basename($fichier, '.log');
+            $canal = preg_replace('/-\d{4}-\d{2}-\d{2}$/', '', $base);
+            $canaux[$canal][] = $fichier;
+        }
+        ksort($canaux);
+        return $canaux;
+    }
+
+    public function liste(): void
+    {
+        $canaux = $this->canaux();
+        if (empty($canaux)) {
+            echo "ℹ Aucun fichier de log dans {$this->logDir}\n";
+            return;
+        }
+        echo "\n📄 Journaux LogsPerso ({$this->logDir})\n";
+        echo str_repeat('─', 72) . "\n";
+        printf("%-16s %-10s %-10s %s\n", 'Canal', 'Fichiers', 'Taille', 'Dernier fichier');
+        echo str_repeat('─', 72) . "\n";
+        foreach ($canaux as $canal => $fichiers) {
+            $taille = array_sum(array_map('filesize', $fichiers));
+            printf("%-16s %-10d %-10s %s\n", $canal, count($fichiers), $this->formatTaille($taille), basename(end($fichiers)));
+        }
+    }
+
+    public function show(string $canal = '', int $lignes = 0): void
+    {
+        if ($canal === '') {
+            echo "ℹ Précisez un canal. Canaux disponibles :\n";
+            foreach (array_keys($this->canaux()) as $c) {
+                echo "  • $c\n";
+            }
+            return;
+        }
+
+        $fichier = (new LogsPerso($canal, $this->logDir))->currentFile();
+        if (!is_file($fichier)) {
+            echo "ℹ Aucun journal pour le canal « $canal » aujourd'hui ({$fichier})\n";
+            return;
+        }
+
+        $contenu = file($fichier);
+        if ($lignes > 0) {
+            $contenu = array_slice($contenu, -$lignes);
+        }
+        $titre = $lignes > 0 ? " (dernières $lignes lignes)" : '';
+        echo "─── {$fichier}{$titre} ───\n";
+        echo implode('', $contenu);
+    }
+
+    public function clear(string $canal): void
+    {
+        if ($canal === '') {
+            echo "✗ Utilisation : php mabika logs:clear canal\n";
+            return;
+        }
+        (new LogsPerso($canal, $this->logDir))->clear();
+        echo "✓ Journal du canal « $canal » vidé\n";
+    }
+
+    /**
+     * Suit le journal en continu (équivalent de `tail -f`). Ctrl+C pour arrêter.
+     */
+    public function tail(string $canal = '', int $lignes = 10): void
+    {
+        if ($canal === '') {
+            echo "ℹ Précisez un canal. Canaux disponibles :\n";
+            foreach (array_keys($this->canaux()) as $c) {
+                echo "  • $c\n";
+            }
+            return;
+        }
+
+        $fichier = (new LogsPerso($canal, $this->logDir))->currentFile();
+        if (!is_file($fichier)) {
+            echo "ℹ Aucun journal pour le canal « $canal » aujourd'hui ({$fichier})\n";
+            return;
+        }
+
+        $contenu = file($fichier);
+        echo implode('', array_slice($contenu, -$lignes));
+        echo "─── Suivi de {$fichier} (Ctrl+C pour arrêter) ───\n";
+
+        $taille = filesize($fichier);
+        while (true) {
+            clearstatcache(true, $fichier);
+            $nouvelle = filesize($fichier);
+            if ($nouvelle < $taille) {
+                // Rotation quotidienne : on repart du début du nouveau fichier
+                $taille = 0;
+            }
+            if ($nouvelle > $taille) {
+                $handle = fopen($fichier, 'rb');
+                fseek($handle, $taille);
+                echo fread($handle, $nouvelle - $taille);
+                fclose($handle);
+                $taille = $nouvelle;
+            }
+            usleep(400000); // 400 ms
+        }
+    }
+
+    public function prune(int $jours = 30): void
+    {
+        $seuil = time() - ($jours * 86400);
+        $supprimes = 0;
+        foreach (glob($this->logDir . '*.log') ?: [] as $fichier) {
+            if (filemtime($fichier) < $seuil) {
+                unlink($fichier);
+                $supprimes++;
+            }
+        }
+        echo $supprimes > 0
+            ? "✓ $supprimes fichier(s) plus vieux que $jours jour(s) supprimé(s)\n"
+            : "ℹ Aucun fichier plus vieux que $jours jour(s)\n";
+    }
+
+    private function formatTaille(int $octets): string
+    {
+        if ($octets >= 1048576) {
+            return round($octets / 1048576, 1) . ' Mo';
+        }
+        if ($octets >= 1024) {
+            return round($octets / 1024, 1) . ' Ko';
+        }
+        return $octets . ' o';
+    }
+}
+
+// ── BACKUP BDD (SQLite) ──────────────────────────────────────────────────────
+
+class DbCli
+{
+    /**
+     * Sauvegarde les bases SQLite (principale + bases nommées) via VACUUM INTO.
+     */
+    public function backup(string $destination = ''): void
+    {
+        // Constant de chemins (PRIVATE_DB_PATH, TEMP_DOSSIER_MCO) : Configs.php
+        require_once dirname(__FILE__, 4) . '/app/Perso/Configs.php';
+
+        $destination = rtrim($destination ?: dirname(__FILE__, 4) . '/writable/backups/' . date('Y-m-d'), '/') . '/';
+        if (!is_dir($destination)) {
+            mkdir($destination, 0755, true);
+        }
+
+        $bases = [];
+        // Bases SQLite du framework et de l'application (même dossier privé).
+        $dossierBases = rtrim(PRIVATE_DB_PATH, '/');
+        foreach (glob($dossierBases . '/*.db') ?: [] as $fichier) {
+            $bases[] = $fichier;
+        }
+
+        if (empty($bases)) {
+            echo "ℹ Aucune base SQLite à sauvegarder\n";
+            return;
+        }
+
+        echo "💾 Sauvegarde des bases SQLite vers {$destination}\n";
+        $total = 0;
+        foreach (array_unique($bases) as $base) {
+            $nom = basename($base);
+            $cible = $destination . date('His') . '_' . $nom;
+            try {
+                $pdo = new \PDO('sqlite:' . $base);
+                $pdo->exec("VACUUM INTO '" . str_replace("'", "''", $cible) . "'");
+                printf("  ✓ %-40s (%s)\n", $nom, $this->formatTaille(filesize($cible)));
+                $total++;
+            } catch (\Throwable $e) {
+                if (@copy($base, $cible)) {
+                    printf("  ✓ %-40s (copie simple)\n", $nom);
+                    $total++;
+                } else {
+                    echo "  ✗ $nom : " . $e->getMessage() . "\n";
+                }
+            }
+        }
+        echo "Total: $total base(s) sauvegardée(s)\n";
+    }
+
+    private function formatTaille(int $octets): string
+    {
+        if ($octets >= 1048576) {
+            return round($octets / 1048576, 1) . ' Mo';
+        }
+        if ($octets >= 1024) {
+            return round($octets / 1024, 1) . ' Ko';
+        }
+        return $octets . ' o';
+    }
+}
+
+// ── CLI ──────────────────────────────────────────────────────────────────────
+// La commande slugs:convert est applicative : App\Database\Tools\SlugsCli (facultative).
+
+$action = $argv[1] ?? 'help';
+
+// ── ALIASES ────────────────────────────────────────────────────────────────
+// Raccourcis des commandes : m, mp, all, rb, rbp, f, fp, fa, st, s, s:Nom,
+// c, l, l:show, l:clear, l:prune.
+$aliases = [
+    'm'   => 'migrate',
+    'mp'  => 'app',
+    'all' => 'all',
+    'rb'  => 'rollback',
+    'rbp' => 'rollbackplus',
+    'f'   => 'fresh',
+    'fp'  => 'freshplus',
+    'fa'  => 'freshall',
+    'st'  => 'status',
+    's'   => 'seed',
+    'c'   => 'create',
+    'l'   => 'logs',
+    'lt'  => 'logs:tail',
+];
+if (isset($aliases[$action])) {
+    $action = $aliases[$action];
+} elseif (str_starts_with($action, 's:')) {   // s:Nom    => seed:Nom
+    $action = 'seed' . substr($action, 1);
+} elseif (str_starts_with($action, 'l:')) {   // l:show   => logs:show
+    $action = 'logs' . substr($action, 1);
+}
+
+// Migrator instancié paresseusement : les commandes help et logs ne doivent
+// pas charger Configs.php (SQLPerso) inutilement en environnement CLI.
+$migrator = null;
+$getMigrator = static function () use (&$migrator): Migrator {
+    return $migrator ??= new Migrator();
+};
+
+// Initialisation d'un projet vierge : dossiers applicatifs, sans tables métier.
+if ($action === 'init') {
+    $racine = dirname(__FILE__, 4);
+    $dossiers = [
+        $racine . '/app/Database/Migrations',
+        $racine . '/writable/sessions',
+        $racine . '/writable/logs',
+        $racine . '/writable/cache',
+        $racine . '/writable/storage',
+        $racine . '/writable/tmp/MABDJULU',
+    ];
+    foreach ($dossiers as $dossier) {
+        if (!is_dir($dossier)) {
+            mkdir($dossier, 0755, true);
+        }
+    }
+    echo "Projet MabDJULU initialisé (dossiers applicatifs prêts, aucune table métier).\n";
+    echo "Étapes suivantes :\n";
+    echo "  php mabika migrate          migrations du cœur (users, connexions)\n";
+    echo "  php mabika status           état des migrations\n";
+    echo "  php mabika create all:Nom    contrôleur + modèle + vue\n";
+    exit(0);
+}
+
+// Sauvegarde de base : traitée avant le Migrator (n'a besoin que de Configs.php).
+if ($action === 'db:backup' || $action === 'db') {
+    (new DbCli())->backup($argv[2] ?? '');
+    exit(0);
+}
+
+// Journaux : traités avant le Migrator afin de ne pas charger Configs.php.
+if ($action === 'logs' || str_starts_with($action, 'logs:')) {
+    $logsCli = new LogsCli();
+    if ($action === 'logs') {
+        $logsCli->liste();
+    } else {
+        $sous = substr($action, 5);
+        match ($sous) {
+            'show'  => $logsCli->show($argv[2] ?? '', isset($argv[3]) ? (int) $argv[3] : 0),
+            'clear' => $logsCli->clear($argv[2] ?? ''),
+            'prune' => $logsCli->prune(isset($argv[2]) ? (int) $argv[2] : 30),
+            'tail'  => $logsCli->tail($argv[2] ?? '', isset($argv[3]) ? (int) $argv[3] : 10),
+            default => print("Sous-commandes : show [canal] [lignes] | tail [canal] [lignes] | clear canal | prune [jours]\n"),
+        };
+    }
+    exit(0);
+}
+
+if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], true)) {
+    match ($action) {
+        'particulier', 'run', 'app' => $getMigrator()->migrate('app'),
+        'all' => ($getMigrator()->migrate('core') + $getMigrator()->migrate('app')),
+        default => $getMigrator()->migrate('core'),
+    };
+} elseif (in_array($action, ['rollback', 'rollbackplus', 'rollbackapp'], true)) {
+    $batch = isset($argv[2]) ? (int) $argv[2] : null;
+    $group = in_array($action, ['rollbackplus', 'rollbackapp'], true) ? 'app' : 'core';
+    $getMigrator()->rollback($batch, $group);
+} elseif (str_starts_with($action, 'seed')) {
+    $seeder = str_starts_with($action, 'seed:') ? substr($action, 5) : '';
+    $getMigrator()->seed($seeder);
+} elseif (in_array($action, ['fresh', 'freshplus', 'freshall'], true)) {
+    if ($action !== 'freshplus') $getMigrator()->fresh('core');
+    if ($action !== 'fresh') $getMigrator()->fresh('app');
+} elseif ($action === 'status') {
+    $getMigrator()->status();
+} elseif ($action === 'create') {
+    $arg = $argv[2] ?? '';
+    if (str_contains($arg, ':')) {
+        [$type, $name] = explode(':', $arg, 2);
+        match ($type) {
+            'migration' => $getMigrator()->createMigration($name, $argv[3] ?? 'app'),
+            'seeder'    => $getMigrator()->createSeeder($name),
+            'controller'=> $getMigrator()->createfile('controller', $name),
+            'model'     => $getMigrator()->createfile('model', $name),
+            'view'      => $getMigrator()->createfile('view', $name),
+            'all'       => $getMigrator()->createfile('all', $name),
+            default     => print("Types: migration|seeder|controller|model|view|all:Nom\n"),
+        };
+    } else {
+        echo "  php mabika create migration:Nom\n";
+        echo "  php mabika create seeder:Nom\n";
+        echo "  php mabika create controller:Nom\n";
+        echo "  php mabika create model:Nom\n";
+        echo "  php mabika create view:Nom\n";
+        echo "  php mabika create all:Nom\n";
+    }
+} elseif ($action === 'slugs:convert') {
+    $classeSlugs = 'App\\Database\\Tools\\SlugsCli';
+    if (!class_exists($classeSlugs)) {
+        echo "Commande slugs:convert non disponible : créez App\\Database\\Tools\\SlugsCli.\n";
+    } else {
+        $args = array_slice($argv, 2);
+        $apply = in_array('--apply', $args, true);
+        $racines = array_values(array_filter(
+            $args,
+            static fn (string $a): bool => !str_starts_with($a, '--')
+        ));
+        (new $classeSlugs($apply))->run($racines);
+    }
+} else {
+    echo "━━━ MabDJULU CLI v1.0 ━━━\n";
+    echo "Initialisation :\n";
+    echo "  php mabika init                 Préparer un projet vierge (sans tables métier)\n";
+    echo "Migrations:\n";
+    echo "  php mabika migrate              Migrations du cœur (app/Perso/Database)\n";
+    echo "  php mabika {app|particulier|run} Migrations de l'application (app/Database)\n";
+    echo "  php mabika all                  Toutes les migrations\n";
+    echo "  php mabika rollback [batch]     Annuler le cœur (dernier batch ou N)\n";
+    echo "  php mabika rollbackapp [batch]  Annuler l'application\n";
+    echo "  php mabika fresh                Tout supprimer + remigrer (cœur)\n";
+    echo "  php mabika freshplus            Fresh de l'application\n";
+    echo "  php mabika freshall             Tout fresh\n";
+    echo "  php mabika status               État des migrations\n";
+    echo "  php mabika create migration:N   Créer une migration d'application\n";
+    echo "Seeders:\n";
+    echo "  php mabika seed                 Exécuter tous les seeders\n";
+    echo "  php mabika seed:Nom             Exécuter un seeder spécifique\n";
+    echo "  php mabika create seeder:Nom    Créer un seeder\n";
+    echo "Scaffolding:\n";
+    echo "  php mabika create controller:N  Créer un contrôleur\n";
+    echo "  php mabika create model:N       Créer un model\n";
+    echo "  php mabika create view:N        Créer une vue (Views/nom/index.php)\n";
+    echo "  php mabika create all:N         Créer contrôleur + model + vue\n";
+    echo "Journaux (LogsPerso):\n";
+    echo "  php mabika logs                 Lister les journaux par canal\n";
+    echo "  php mabika logs:show [canal] [n] Afficher le journal du jour (n dernières lignes)\n";
+    echo "  php mabika logs:clear canal     Vider le journal du jour d'un canal\n";
+    echo "  php mabika logs:prune [jours]   Supprimer les fichiers plus vieux que N jours (défaut 30)\n";
+    echo "Alias:\n";
+    echo "  m | mp | all              migrate | app | all\n";
+    echo "  rb [batch] | rbp          rollback | rollbackapp\n";
+    echo "  f | fp | fa               fresh | freshplus | freshall\n";
+    echo "  st | s | s:Nom            status | seed | seed:Nom\n";
+    echo "  c                         create (ex: c migration:Nom)\n";
+    echo "  l | l:show | l:tail | l:clear | l:prune    logs (ex: l:tail application 50)\n";
+    echo "  lt                        Alias de logs:tail\n";
+    echo "Sauvegarde :\n";
+    echo "  php mabika db:backup [dest]  Sauvegarder les bases SQLite (VACUUM INTO)\n";
+    echo "  php mabika db               Alias de db:backup\n";
+    echo "Maintenance :\n";
+    if (class_exists('App\\Database\\Tools\\SlugsCli')) {
+        echo "  php mabika slugs:convert         Aperçu slugs à convertir (underscores → tirets)\n";
+        echo "  php mabika slugs:convert --apply Exécuter (renommage fichiers + BDD)\n";
+    }
+    echo "Racine :\n";
+    echo "  ./mabika (ou php mabika)  Wrapper racine → app/Perso/Database/mabika\n";
+}

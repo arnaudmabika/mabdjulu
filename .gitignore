@@ -1,0 +1,42 @@
+# MabDJULU — .gitignore
+
+# Sensitive
+.env
+
+# Cache, sessions, tmp, logs, uploads
+writable/
+
+# Opcache
+*.bin
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Dependencies Composer
+vendor/
+
+# Node (dev tools)
+node_modules/
+package-lock.json
+
+# Outils
+.freebuff/
+.phpunit.cache/
+build/coverage/
+.phpstan.cache/
+phpstan.phar
+composer.phar
+coverage.xml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

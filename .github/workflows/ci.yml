@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, intl, openssl, pdo_sqlite, sqlite3, zip
+          coverage: pcov
+          tools: phpstan
+          ini-values: date.timezone=UTC, memory_limit=512M
+
+      - name: Valider composer.json
+        run: composer validate --no-check-publish
+
+      - name: Mettre en cache les dépendances
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Installer les dépendances
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Vérifier la syntaxe PHP
+        run: composer lint
+
+      - name: Analyse statique
+        run: composer analyse
+
+      - name: Lancer les tests avec couverture
+        run: |
+          mkdir -p build/coverage
+          php vendor/bin/phpunit --coverage-text --coverage-clover build/coverage/clover.xml --colors=never
+
+      - name: Vérifier le seuil de couverture
+        run: php tools/coverage-threshold.php build/coverage/clover.xml 40
+
+      - name: Vérifier les chiffres de la documentation
+        run: php tools/verifier-chiffres-doc.php

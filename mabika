@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * MabDJULU CLI — point d'entrée à la racine du projet.
+ *
+ * Délègue au vrai CLI app/Perso/Database/mabika. Comme tous ses chemins
+ * (vendor, writable/logs, …) sont résolus depuis SON propre emplacement,
+ * ce wrapper peut être appelé depuis n'importe quel répertoire.
+ *
+ * Usage :
+ *   ./mabika help                 (ou)   php mabika
+ *   php mabika migrate                   php mabika logs:show paiements 50
+ *   php mabika m                         (alias de migrate)
+ *
+ * Alias disponibles (voir l'aide) : m, mp, all, rb, rbp, f, fp, fa,
+ * st, s, s:Nom, c, l, l:show, l:clear, l:prune.
+ */
+require __DIR__ . '/app/Perso/Database/mabika';

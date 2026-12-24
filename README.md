@@ -1,0 +1,119 @@
+# MabDJULU 1.0
+
+Framework PHP MVC léger et générique (PHP 8.2–8.6) : routage par segments,
+middlewares (sécurité, CSRF, throttle, authentification), formulaire et
+validation, Query Builder multi-dialecte, sessions, cache, logs, migrations,
+CLI `mabika`, ponts PSR-7/11/15/17 et mode worker FrankenPHP.
+
+## Démarrage rapide
+
+```bash
+composer install
+php mabika status
+php mabika migrate
+composer serve          # http://127.0.0.1:8000
+```
+
+## Vérifications
+
+```bash
+composer lint           # syntaxe PHP de tous les fichiers
+composer analyse        # PHPStan niveau 8 sur app/
+composer test           # PHPUnit
+composer check          # lint + analyse + tests
+```
+
+L'analyse statique couvre l'ensemble de `app/` en niveau 8, cible PHP 8.2,
+**sans baseline** : zéro erreur est exigée. Toute nouvelle erreur bloque la CI.
+
+## Interopérabilité PSR
+
+Dépendances runtime : `nyholm/psr7`, `psr/http-message`, `psr/http-factory`,
+`psr/container`, `psr/http-server-handler`, `psr/http-server-middleware`.
+
+- `App\Extras\Http\Psr\PontPsr7` : conversion `RequetePerso` ↔ PSR-7.
+- `App\Extras\Http\Psr\PontReponsePsr7` : conversion `ReponsePerso` ↔ PSR-7.
+- `App\Extras\Http\Psr\ConteneurPsr11` : adaptateur PSR-11 de `Conteneur`.
+- `App\Extras\Http\Psr\PontMiddlewarePsr15` : middleware MabDJULU → PSR-15.
+- `App\Extras\Http\Psr\PontGestionnairePsr15` : callable HTTP → PSR-15.
+- PSR-17 : `Nyholm\Psr7\Factory\Psr17Factory` implémente les six fabriques.
+
+Voir [PSR](docs/en/PSR.md).
+
+## Mode worker FrankenPHP
+
+`public/worker.php` traite les requêtes en mode worker ; l'état de requête
+(session, contexte, conteneur, buffers) est réinitialisé entre chaque requête.
+
+```bash
+composer worker         # frankenphp php-server --root public --worker public/worker.php
+```
+
+Voir [Mode worker](docs/WORKER.md) (français) et [Worker mode](docs/en/WORKER.md)
+(anglais).
+
+## Composer le framework
+
+- `App\AppConfigurations` : rôles, préférences de session, pagination, devise,
+  CSRF, fournisseur d'utilisateurs.
+- `App\AppLanguage` : dictionnaire français/anglais (`laLang()`).
+- `App\Extras\Auth\AuthService` : authentification neutre via
+  `UserProviderInterface` (implémenté par `UsersModels`).
+- `App\Extras\Services\ValidationResult` et `FormValidationPerso::valider()` :
+  validation typée.
+- `App\Extras\Database\*` : grammaires MySQL/SQLite/PostgreSQL, validateurs
+  d'identifiants, cache de statements préparés.
+- `App\Extras\Config\RuntimeContext` : résolution des chemins de bases
+  (setter, variables d'environnement, session de transition, repli).
+- `App\Extras\Services\Conteneur` : service container minimal avec liaisons
+  d'interfaces (`TranslatorInterface`, `CacheInterface`, `AuthInterface`,
+  `RateLimiterInterface`) et adaptateur PSR-11.
+- `App\Perso\Http\ReponsePerso` : réponses tamponnées (`preparerHtml`,
+  `preparerJson`, `preparerTexte`, `envoyer`).
+- `App\Perso\FakerPerso` : générateur de fausses données sans dépendance
+  (`new FakerPerso('fr_FR', 42)`, `$this->faker` dans les seeders).
+- `App\Perso\ContexteExecution` : contexte HTTP par requête, réinitialisé en
+  mode worker.
+
+## Migrations
+
+Le CORE fournit uniquement le schéma minimal `users`. Les migrations d'une
+application vivent dans `app/Database/Migrations/`. Un jeu d'exemple est fourni
+hors framework dans `examples/application-metier/Migrations/`.
+
+```bash
+php mabika make:migration creer_table
+php mabika migrate
+php mabika rollback
+```
+
+## Structure
+
+```
+app/
+  Controllers/        BaseControllers, Login
+  Models/             BaseModels, UsersModels
+  Views/              vues et fragments (dont includes/pagination.php)
+  Perso/              cœur du framework
+  Extras/             briques transverses optionnelles (dont Http/Psr)
+  AppConfigurations.php
+  AppLanguage.php
+  Database/Migrations/  migrations applicatives (vide par défaut)
+examples/application-metier/  exemple de migrations métier
+public/               point d'entrée (index.php, worker.php) et assets
+tests/                suite PHPUnit
+docs/                 guide, architecture, ADR (français)
+docs/en/              documentation anglaise
+```
+
+## Documentation
+
+- [Guide de démarrage](docs/DEMARRAGE.md)
+- [Architecture et cycle de vie d'une requête](docs/ARCHITECTURE.md)
+- [Décisions d'architecture](docs/ADR.md)
+- [Mode worker FrankenPHP](docs/WORKER.md)
+- [Politique de sécurité](SECURITY.md)
+- [English documentation](README.en.md)
+- [English migration guide](docs/en/MIGRATION.md)
+- [Exemple d'application métier](examples/application-metier/README.md)
+- [Journal des changements](CHANGELOG.md)

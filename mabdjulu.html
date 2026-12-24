@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Documentation MabDJULU Framework</title>
+<style>
+  :root {
+    --bg: #f8f9fa; --text: #333; --soft: #444; --muted: #555;
+    --heading: #1a1a2e; --heading2: #16213e; --accent: #dd4814;
+    --code-bg: #f0f0f0; --code-color: #c0392b;
+    --border: #ddd; --thead: #f5f5f5;
+    --note: #fff8e1; --tip: #e8f5e9; --warn: #fce4ec;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1420; --text: #e6e6e6; --soft: #c8ccd4; --muted: #9aa3b2;
+    --heading: #f0f0f0; --heading2: #d8dee9; --accent: #e67e22;
+    --code-bg: #232936; --code-color: #e06c75;
+    --border: #2e3646; --thead: #1c2230;
+    --note: #33290f; --tip: #16281a; --warn: #331a1e;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.7;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .doc-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+    justify-content: space-between; gap: 1rem; padding: .9rem 1.6rem;
+    background: #1a1a2e; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .doc-header .logo { font-size: 1.35rem; font-weight: 700; }
+  .doc-header .logo span { color: #e67e22; }
+  .doc-header button { background: transparent; color: #fff; border: 1px solid #556;
+    border-radius: 4px; padding: .25rem .6rem; cursor: pointer; }
+  .doc-wrapper { display: flex; max-width: 1400px; margin: 0 auto; }
+  .doc-sidebar { width: 290px; flex-shrink: 0; background: #16213e; padding: 1rem 0;
+    position: sticky; top: 64px; height: calc(100vh - 64px); overflow-y: auto; }
+  .doc-sidebar ul { list-style: none; margin: 0; padding: 0; }
+  .doc-sidebar li { border-bottom: 1px solid #1a1a3e; }
+  .doc-sidebar a { display: block; padding: .42rem 1.3rem; font-size: .84rem; color: #a8b2d1;
+    border-left: 3px solid transparent; }
+  .doc-sidebar a:hover { background: #1a1a3e; color: #e67e22; border-left-color: #e67e22;
+    text-decoration: none; }
+  .doc-content { flex: 1; min-width: 0; padding: 2rem 2.6rem 4rem; }
+  .doc-content h1 { font-size: 1.8rem; color: var(--heading); margin: 2.6rem 0 1rem;
+    padding-bottom: .45rem; border-bottom: 3px solid #e67e22; scroll-margin-top: 82px; }
+  .doc-content h1:first-child { margin-top: .5rem; }
+  .doc-content h2 { font-size: 1.25rem; color: var(--heading2); margin: 1.7rem 0 .6rem;
+    padding-left: .5rem; border-left: 4px solid #e67e22; scroll-margin-top: 82px; }
+  .doc-content h3 { font-size: 1.05rem; color: var(--muted); margin: 1.2rem 0 .4rem; }
+  .doc-content p, .doc-content li { color: var(--soft); font-size: .95rem; }
+  .doc-content ul, .doc-content ol { padding-left: 1.5rem; }
+  .note, .tip, .warning { padding: .8rem 1.1rem; margin: 1rem 0; border-radius: 0 4px 4px 0; }
+  .note { background: var(--note); border-left: 4px solid #f1c40f; }
+  .tip { background: var(--tip); border-left: 4px solid #4caf50; }
+  .warning { background: var(--warn); border-left: 4px solid #e74c3c; }
+  code { font-family: Consolas, Monaco, "Courier New", monospace; font-size: .88em;
+    background: var(--code-bg); color: var(--code-color); padding: 1px 5px; border-radius: 3px; }
+  pre { background: var(--code-bg); padding: .95rem 1.05rem; border-radius: 5px; overflow-x: auto;
+    border: 1px solid var(--border); line-height: 1.55; }
+  pre code { background: none; color: var(--text); padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .9rem; }
+  th, td { border: 1px solid var(--border); padding: .45rem .6rem; text-align: left;
+    vertical-align: top; }
+  th { background: var(--thead); color: var(--text); }
+  .meta { color: var(--muted); font-size: .85rem; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: .75rem;
+    background: #eef2f7; color: #34495e; margin-right: .25rem; }
+  .doc-content .toc-inline { background: var(--code-bg); border: 1px solid var(--border);
+    padding: .8rem 1.1rem; border-radius: 5px; columns: 2; column-gap: 2rem; }
+  .doc-content .toc-inline a { font-size: .9rem; }
+  @media (max-width: 900px) {
+    .doc-wrapper { display: block; }
+    .doc-sidebar { position: static; width: auto; height: auto; }
+    .doc-content { padding: 1.2rem; }
+    .doc-content .toc-inline { columns: 1; }
+  }
+  @media print {
+    .doc-header, .doc-sidebar { display: none; }
+    .doc-content { padding: 0; }
+    body { background: #fff; color: #000; }
+  }
+</style>
+</head>
+<body>
+
+<header class="doc-header">
+  <div>
+    <div class="logo">Mab<span>DJULU</span></div>
+    <div class="meta" style="color:#aab">Framework PHP MVC — documentation du 21/12/2026</div>
+  </div>
+  <button type="button" onclick="document.documentElement.toggleAttribute('data-theme');document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'':'dark'">Thème clair / sombre</button>
+</header>
+
+<div class="doc-wrapper">
+<nav class="doc-sidebar">
+  <ul>
+    <li><a href="#presentation">1. Présentation</a></li>
+    <li><a href="#demarrage">2. Démarrage complet</a></li>
+    <li><a href="#premier-module">3. Premier module complet</a></li>
+    <li><a href="#arborescence">4. Arborescence et zones</a></li>
+    <li><a href="#configuration">5. Configuration</a></li>
+    <li><a href="#cycle-requete">6. Cycle de vie d’une requête</a></li>
+    <li><a href="#routage">7. Routage par segments</a></li>
+    <li><a href="#middlewares">8. Middlewares</a></li>
+    <li><a href="#controleurs">9. Contrôleurs</a></li>
+    <li><a href="#modeles">10. Modèles et PDO</a></li>
+    <li><a href="#query-builder">11. Query Builder v3</a></li>
+    <li><a href="#formulaires">12. Formulaires et validation</a></li>
+    <li><a href="#vues">13. Vues et fragments</a></li>
+    <li><a href="#sessions">14. Sessions, CSRF, flash</a></li>
+    <li><a href="#auth">15. Auth, rôles, permissions</a></li>
+    <li><a href="#langue">16. Langue et i18n</a></li>
+    <li><a href="#erreurs">17. Erreurs HTTP</a></li>
+    <li><a href="#services">18. Services transverses</a></li>
+    <li><a href="#migrations">19. Migrations et seeders</a></li>
+    <li><a href="#cli">20. CLI mabika</a></li>
+    <li><a href="#cache-logs-performance">21. Cache, logs, performance</a></li>
+    <li><a href="#securite">22. Sécurité</a></li>
+    <li><a href="#tests-qualite">23. Tests et qualité</a></li>
+    <li><a href="#assets">24. Assets et CSS</a></li>
+    <li><a href="#documentation-adr">25. Documentation et ADR</a></li>
+    <li><a href="#regles">26. Règles projet</a></li>
+    <li><a href="#depannage">27. Dépannage</a></li>
+    <li><a href="#aide-memoire">28. Aide-mémoire</a></li>
+  </ul>
+</nav>
+
+<main class="doc-content">
+
+<h1 id="presentation">1. Présentation</h1>
+<p>MabDJULU 1.0 est un framework PHP <strong>8.2 à 8.6</strong> pour applications MVC.
+Il fournit un routeur par segments d’URL, un pipeline de middlewares, une couche
+PDO avec un Query Builder multi-dialecte, des sessions avec CSRF, des
+formulaires et une validation typée, des vues, le cache, les journaux, les
+migrations, les seeders et une CLI nommée <code>mabika</code>.</p>
+<p>Le runtime s’appuie sur les paquets PSR obligatoires (<code>nyholm/psr7</code>,
+<code>psr/http-message</code>, <code>psr/http-factory</code>,
+<code>psr/container</code>, <code>psr/http-server-handler</code>,
+<code>psr/http-server-middleware</code>). Les dépendances de développement
+servent à PHPUnit, PHPStan et vfsStream.</p>
+
+<h2>Fonctionnalités principales</h2>
+<ul>
+  <li><strong>Routage par segments</strong> : <code>/controleur/methode/param1/param2</code>,
+    filtres en segments, alias, extensions contrôlées, aucun query string obligatoire.</li>
+  <li><strong>Sécurité par défaut</strong> : CSRF global sur les requêtes mutantes,
+    en-têtes de sécurité, limitation de débit, cookies <code>HttpOnly</code> et
+    <code>SameSite=Strict</code>, pages d’erreur neutres en production.</li>
+  <li><strong>Authentification neutre</strong> : <code>AuthService</code>,
+    <code>UserProviderInterface</code>, préférences déclarées dans
+    <code>AppConfigurations</code>.</li>
+  <li><strong>Query Builder</strong> : <code>MyQueryPerso3</code>,
+    grammaires MySQL / SQLite / PostgreSQL, cache de statements préparés,
+    validation des identifiants, comptage optimisé.</li>
+  <li><strong>Formulaires</strong> : <code>FormCreationPerso</code> (jeton CSRF
+    automatique) et <code>FormValidationPerso</code> avec résultat typé
+    <code>ValidationResult</code>.</li>
+  <li><strong>Services transverses</strong> : conteneur minimal et contrats
+    <code>TranslatorInterface</code>, <code>CacheInterface</code>,
+    <code>AuthInterface</code>, <code>LoggerInterface</code>,
+    <code>StorageInterface</code>, <code>DatabaseInterface</code>,
+    <code>RateLimiterInterface</code>.</li>
+  <li><strong>Interopérabilité PSR</strong> : ponts PSR-7/17
+    (<code>PontPsr7</code>, <code>PontReponsePsr7</code>), conteneur PSR-11
+    (<code>ConteneurPsr11</code>) et adaptateurs PSR-15
+    (<code>PontMiddlewarePsr15</code>, <code>PontGestionnairePsr15</code>).</li>
+  <li><strong>Mode worker FrankenPHP</strong> : <code>public/worker.php</code>,
+    réinitialisation de l’état entre requêtes et redirections gérées sans
+    arrêter le worker.</li>
+  <li><strong>Framework générique</strong> : le schéma cœur se limite à
+    <code>users</code> et <code>connexions</code> ; les 54 migrations métier
+    d’exemple sont dans <code>examples/application-metier/Migrations/</code>.</li>
+</ul>
+
+<h2>Principes</h2>
+<ul>
+  <li><strong>CORE</strong> (<code>app/Perso/</code>) : moteur du framework.
+    Il reste stable et ne contient aucune règle métier.</li>
+  <li><strong>Zones personnalisables</strong> : <code>app/AppConfigurations.php</code>,
+    <code>app/AppLanguage.php</code>, <code>app/Common.php</code>,
+    <code>app/Views/includes/**</code>, <code>app/Database/Migrations/**</code>,
+    <code>public/assets/**</code>.</li>
+  <li><strong>Deux étages</strong> : la logique vit dans <code>app/Extras/</code> ;
+    les fonctions globales sont une façade mince.</li>
+  <li><strong>Application</strong> : contrôleurs, modèles, vues et migrations
+    vivent dans <code>app/</code>, hors du CORE.</li>
+</ul>
+
+<div class="tip">Cette documentation décrit l’état vérifié du 24/12/2026 :
+<strong>534 tests PHPUnit</strong>, <strong>3 101 assertions</strong>,
+PHPStan niveau 8 sans erreur, lint OK et <code>php mabika status</code> OK.</div>
+
+<h1 id="demarrage">2. Démarrage complet</h1>
+
+<h2>2.1 Prérequis</h2>
+<ul>
+  <li>PHP <strong>8.2 à 8.6</strong>.</li>
+  <li>Extensions : <code>pdo_sqlite</code>, <code>sqlite3</code>,
+    <code>mbstring</code>, <code>openssl</code>, <code>intl</code>.</li>
+  <li>Composer pour les dépendances de développement.</li>
+  <li>Un terminal à la racine du projet.</li>
+</ul>
+
+<h2>2.2 Installer et lancer</h2>
+<pre><code># 1. Dépendances de développement
+composer install
+
+# 2. Configuration locale (Windows : Copy-Item .env.example .env)
+cp .env.example .env
+
+# 3. Dossiers applicatifs, sans table métier
+php mabika init
+
+# 4. État et schéma du cœur (users, connexions)
+php mabika status
+php mabika migrate
+
+# 5. Serveur de développement
+composer serve
+# ou : php -S 127.0.0.1:8000 -t public public/index.php</code></pre>
+<p>Ouvrez <code>http://127.0.0.1:8000</code>. La page d’accueil redirige vers
+<code>/login</code> si la session n’est pas connectée.</p>
+
+<div class="warning"><strong>APP_URL</strong> doit correspondre exactement à
+l’adresse ouverte : <code>APP_URL=http://127.0.0.1:8000</code> en développement.
+Sinon les liens absolus changent d’hôte et la session est perdue.</div>
+
+<h2>2.3 Variables minimales du fichier .env</h2>
+<pre><code>APP_ENV=development
+APP_DEBUG=true
+APP_URL=http://127.0.0.1:8000
+APP_TIMEZONE=UTC
+APP_DEVISE=EUR
+DB_CRYPT_KEY=une-cle-locale-de-32-octets-minimum
+SEED_PROGRAMMEUR_PASSWORD=choisissez-un-mot-de-passe-local</code></pre>
+<p>Le compte administrateur créé par la migration du cœur est
+<code>admin@example.com</code> (nom affiché <code>MABIKA</code>). Son mot de
+passe est celui de <code>SEED_PROGRAMMEUR_PASSWORD</code>. Aucun mot de passe
+n’est codé en dur dans le dépôt.</p>
+
+<h2>2.4 Vérifier l’installation</h2>
+<pre><code>php tools/lint.php
+php vendor/bin/phpstan analyse --no-progress
+php vendor/bin/phpunit --no-coverage
+php mabika status
+composer check      # les trois vérifications principales</code></pre>
+
+<div class="note">Une application vierge n’a aucune migration dans
+<code>app/Database/Migrations/</code>. Les 54 migrations d’exemple (GRH,
+comptabilité) sont fournies hors framework dans
+<code>examples/application-metier/Migrations/</code> ; ne les copiez que si
+votre application en a besoin.</div>
+
+<h1 id="premier-module">3. Premier module complet : Articles</h1>
+<p>Ce tutoriel construit un module CRUD complet, sécurisé et testable :
+liste paginée, recherche en segment, création, modification, suppression,
+validation typée, CSRF, langue FR/EN et permissions.</p>
+
+<h2>3.1 Créer la migration</h2>
+<pre><code>php mabika create migration:CreateArticlesTable
+# fichier créé : app/Database/Migrations/CreateArticlesTable.php</code></pre>
+<pre><code>&lt;?php
+declare(strict_types=1);
+
+namespace App\Database\Migrations;
+
+use App\Perso\Database\Migrations\Migration;
+
+class CreateArticlesTable extends Migration
+{
+    public function up(): void
+    {
+        $this-&gt;forge-&gt;createTable('articles', [
+            'id' =&gt; $this-&gt;integer(true),
+            'titre' =&gt; $this-&gt;varchar(200) . ' NOT NULL',
+            'contenu' =&gt; $this-&gt;text() . ' NOT NULL',
+            'statut' =&gt; "VARCHAR(20) NOT NULL DEFAULT 'brouillon'",
+            'created_at' =&gt; $this-&gt;timestamp(),
+        ], ['id']);
+    }
+
+    public function down(): void
+    {
+        $this-&gt;forge-&gt;dropTable('articles');
+    }
+}</code></pre>
+<p>Appliquez la migration d’application :</p>
+<pre><code>php mabika app
+php mabika status</code></pre>
+
+<h2>3.2 Modèle : app/Models/ArticlesModels.php</h2>
+<pre><code>&lt;?php
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Perso\MyQueryPerso3;
+
+final class ArticlesModels extends BaseModels
+{
+    protected string $table = 'articles';
+
+    /**
+     * @return array{data: list&lt;object&gt;, current_page: int, per_page: int, total: int, last_page: int, from: int, to: int}
+     */
+    public function lister(int $page = 1, int $parPage = 10, string $recherche = ''): array
+    {
+        $qb = (new MyQueryPerso3())-&gt;select()-&gt;from($this-&gt;table);
+        if ($recherche !== '') {
+            $qb-&gt;whereRaw('titre LIKE ?', ['%' . $recherche . '%']);
+        }
+        $qb-&gt;orderBy(['created_at' =&gt; 'DESC']);
+
+        return $qb-&gt;paginate($this-&gt;pdo_gle, $page, $parPage);
+    }
+
+    public function trouver(int $id): ?object
+    {
+        $ligne = (new MyQueryPerso3())
+            -&gt;select()
+            -&gt;from($this-&gt;table)
+            -&gt;where(['id' =&gt; $id])
+            -&gt;first($this-&gt;pdo_gle);
+
+        return $ligne === false ? null : $ligne;
+    }
+
+    /** @param array{titre: string, contenu: string, statut: string} $donnees */
+    public function creer(array $donnees): bool
+    {
+        $donnees['created_at'] = date('Y-m-d H:i:s');
+
+        return (new MyQueryPerso3())
+            -&gt;insert($this-&gt;table, $donnees)
+            -&gt;execute($this-&gt;pdo_gle, 'BOOL') === true;
+    }
+
+    /** @param array{titre: string, contenu: string, statut: string} $donnees */
+    public function modifier(int $id, array $donnees): bool
+    {
+        return (new MyQueryPerso3())
+            -&gt;update($this-&gt;table, $donnees)
+            -&gt;where(['id' =&gt; $id])
+            -&gt;execute($this-&gt;pdo_gle, 'BOOL') === true;
+    }
+
+    public function supprimer(int $id): bool
+    {
+        return (new MyQueryPerso3())
+            -&gt;delete($this-&gt;table)
+            -&gt;where(['id' =&gt; $id])
+            -&gt;execute($this-&gt;pdo_gle, 'BOOL') === true;
+    }
+}</code></pre>
+
+<h2>3.3 Contrôleur : app/Controllers/Articles.php</h2>
+<pre><code>&lt;?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\AppConfigurations;
+use App\Models\ArticlesModels;
+use App\Perso\ErreursPerso;
+use App\Perso\PaginationPerso;
+
+final class Articles extends BaseControllers
+{
+    /** Liste blanche des actions routables. */
+    public function actions(): array
+    {
+        return ['index', 'creer', 'enregistrer', 'editer', 'modifier', 'supprimer'];
+    }
+
+    public function index(): void
+    {
+        $etat = $this-&gt;etatListe('articles', ['q' =&gt; '', 'page' =&gt; 1], ['q' =&gt; 'q', 'page' =&gt; 'page']);
+        $page = max(1, (int) $etat['page']);
+        $q = trim((string) $etat['q']);
+
+        $resultat = (new ArticlesModels())-&gt;lister($page, 10, $q);
+        $pagination = new PaginationPerso(
+            (int) $resultat['current_page'],
+            (int) $resultat['total'],
+            (int) $resultat['per_page'],
+            5,
+            routeur()-&gt;url('articles/index') . '/page/%d'
+        );
+
+        viewsAll('articles/index', [
+            'app' =&gt; $this,
+            'titre' =&gt; laLang('articles_titre'),
+            'titre_ariane' =&gt; AppConfigurations::NOM_APPLICATION . ' / ' . laLang('articles_titre'),
+            'resultat' =&gt; $resultat,
+            'pagination' =&gt; $pagination,
+            'q' =&gt; $q,
+        ]);
+    }
+
+    public function creer(): void
+    {
+        viewsAll('articles/form', [
+            'app' =&gt; $this,
+            'titre' =&gt; laLang('articles_creer'),
+            'titre_ariane' =&gt; AppConfigurations::NOM_APPLICATION . ' / ' . laLang('articles_creer'),
+            'article' =&gt; null,
+            'action' =&gt; routeur()-&gt;url('articles/enregistrer'),
+            'erreurs' =&gt; session()-&gt;getErrors(),
+        ]);
+    }
+
+    public function enregistrer(): void
+    {
+        $validation = valid()-&gt;validerFormulaire([
+            'titre' =&gt; 'trim|required|min_length:3|max_length:200',
+            'contenu' =&gt; 'trim|required',
+            'statut' =&gt; 'trim|required',
+        ]);
+
+        if (!$validation-&gt;estValide()) {
+            session()-&gt;setErrors($validation-&gt;erreurs());
+            session()-&gt;setOldInput($_POST);
+            setFlash('erreur', ErreursPerso::danger($validation-&gt;premiereErreur() ?? laLang('erreur_inconnue')));
+            redirect()-&gt;to('articles/creer');
+        }
+
+        (new ArticlesModels())-&gt;creer([
+            'titre' =&gt; (string) $validation-&gt;valeur('titre'),
+            'contenu' =&gt; (string) $validation-&gt;valeur('contenu'),
+            'statut' =&gt; (string) $validation-&gt;valeur('statut'),
+        ]);
+        succesFlash(laLang('flash_succes_enregistrement'));
+        redirect()-&gt;to('articles');
+    }
+
+    public function editer(): void
+    {
+        $id = (int) ($this-&gt;param(1) ?? 0);
+        $article = (new ArticlesModels())-&gt;trouver($id);
+        if ($article === null) {
+            setFlash('erreur', ErreursPerso::danger(laLang('articles_introuvable')));
+            redirect()-&gt;to('articles');
+        }
+
+        viewsAll('articles/form', [
+            'app' =&gt; $this,
+            'titre' =&gt; laLang('articles_modifier'),
+            'titre_ariane' =&gt; AppConfigurations::NOM_APPLICATION . ' / ' . laLang('articles_modifier'),
+            'article' =&gt; $article,
+            'action' =&gt; routeur()-&gt;url('articles/modifier/' . $article-&gt;id),
+            'erreurs' =&gt; session()-&gt;getErrors(),
+        ]);
+    }
+
+    public function modifier(): void
+    {
+        $id = (int) ($this-&gt;param(1) ?? 0);
+        $validation = valid()-&gt;validerFormulaire([
+            'titre' =&gt; 'trim|required|min_length:3|max_length:200',
+            'contenu' =&gt; 'trim|required',
+            'statut' =&gt; 'trim|required',
+        ]);
+
+        if (!$validation-&gt;estValide()) {
+            session()-&gt;setErrors($validation-&gt;erreurs());
+            session()-&gt;setOldInput($_POST);
+            setFlash('erreur', ErreursPerso::danger($validation-&gt;premiereErreur() ?? laLang('erreur_inconnue')));
+            redirect()-&gt;to('articles/editer/' . $id);
+        }
+
+        (new ArticlesModels())-&gt;modifier($id, [
+            'titre' =&gt; (string) $validation-&gt;valeur('titre'),
+            'contenu' =&gt; (string) $validation-&gt;valeur('contenu'),
+            'statut' =&gt; (string) $validation-&gt;valeur('statut'),
+        ]);
+        succesFlash(laLang('flash_succes_enregistrement'));
+        redirect()-&gt;to('articles');
+    }
+
+    public function supprimer(): void
+    {
+        $id = (int) ($this-&gt;param(1) ?? 0);
+        (new ArticlesModels())-&gt;supprimer($id);
+        succesFlash(laLang('flash_succes_enregistrement'));
+        redirect()-&gt;to('articles');
+    }
+}</code></pre>
+
+<h2>3.4 Vues : app/Views/articles/index_vue.php</h2>
+<pre><code>&lt;div class="page-header"&gt;
+  &lt;h2&gt;&lt;?= escape(laLang('articles_titre')); ?&gt;&lt;/h2&gt;
+  &lt;p&gt;
+    &lt;a href="&lt;?= routeur()-&gt;base_url('articles/creer'); ?&gt;"&gt;
+      &lt;?= escape(laLang('articles_creer')); ?&gt;
+    &lt;/a&gt;
+  &lt;/p&gt;
+&lt;/div&gt;
+
+&lt;p&gt;
+  &lt;?= escape(laLang('articles_rechercher')); ?&gt; :
+  &lt;a href="&lt;?= routeur()-&gt;base_url('articles/q/article/page/1'); ?&gt;"&gt;article&lt;/a&gt;
+&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;&lt;?= escape(laLang('titre')); ?&gt;&lt;/th&gt;
+      &lt;th&gt;&lt;?= escape(laLang('articles_statut')); ?&gt;&lt;/th&gt;
+      &lt;th&gt;&lt;?= escape(laLang('articles_actions')); ?&gt;&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;?php foreach ($resultat['data'] as $article): ?&gt;
+    &lt;tr&gt;
+      &lt;td&gt;&lt;?= escape($article-&gt;titre); ?&gt;&lt;/td&gt;
+      &lt;td&gt;&lt;?= escape($article-&gt;statut); ?&gt;&lt;/td&gt;
+      &lt;td&gt;
+        &lt;a href="&lt;?= routeur()-&gt;base_url('articles/editer/' . $article-&gt;id); ?&gt;"&gt;
+          &lt;?= escape(laLang('modifier')); ?&gt;
+        &lt;/a&gt;
+        &lt;form method="post" action="&lt;?= routeur()-&gt;base_url('articles/supprimer/' . $article-&gt;id); ?&gt;"
+              style="display:inline;"&gt;
+          &lt;input type="hidden" name="le__csrf" value="&lt;?= escape(session()-&gt;csrfToken()); ?&gt;" /&gt;
+          &lt;button type="submit"&gt;&lt;?= escape(laLang('supprimer')); ?&gt;&lt;/button&gt;
+        &lt;/form&gt;
+      &lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;?php endforeach; ?&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;?= $pagination-&gt;render(); ?&gt;</code></pre>
+<div class="note">La recherche et la pagination utilisent des segments :
+<code>/articles/q/article/page/2</code> (les segments <code>q</code> et
+<code>page</code> sont dans <code>SEGMENTS_FILTRES</code>). Construisez ces
+liens avec <code>routeur()-&gt;base_url()</code>, sans query string.</div>
+
+<h2>3.5 Vue formulaire : app/Views/articles/form_vue.php</h2>
+<pre><code>&lt;?php
+$form = form();
+$form-&gt;ajoutForm((string) $action, 'POST', (string) $titre);
+$form-&gt;ajoutTexte(laLang('titre'), 'titre', $article-&gt;titre ?? session()-&gt;old('titre', ''));
+$form-&gt;ajoutTextearea(laLang('articles_contenu'), 'contenu', 60, 8, $article-&gt;contenu ?? session()-&gt;old('contenu', ''));
+$form-&gt;ajoutSelectArray(laLang('articles_statut'), 'statut', [
+    'brouillon' =&gt; laLang('articles_brouillon'),
+    'publie' =&gt; laLang('articles_publie'),
+], $article-&gt;statut ?? session()-&gt;old('statut', 'brouillon'));
+$form-&gt;ajoutSubmit('enregistrer', laLang('enregistrer'));
+$form-&gt;afficherForm(true);
+?&gt;
+
+&lt;p&gt;&lt;a href="&lt;?= routeur()-&gt;base_url('articles'); ?&gt;"&gt;&lt;?= escape(laLang('retour')); ?&gt;&lt;/a&gt;&lt;/p&gt;</code></pre>
+<div class="tip"><code>FormCreationPerso::ajoutForm()</code> injecte automatiquement
+le champ caché <code>le__csrf</code> pour les formulaires POST. Pour du HTML
+écrit à la main, ajoutez toujours
+<code>&lt;input type="hidden" name="le__csrf" value="&lt;?= session()-&gt;csrfToken() ?&gt;"&gt;</code>.</div>
+
+<h2>3.6 Ajouter les textes dans app/AppLanguage.php</h2>
+<pre><code>'articles_titre' =&gt; ['Articles', 'Articles'],
+'articles_creer' =&gt; ['Nouvel article', 'New article'],
+'articles_modifier' =&gt; ['Modifier l’article', 'Edit article'],
+'articles_introuvable' =&gt; ['Article introuvable.', 'Article not found.'],
+'articles_rechercher' =&gt; ['Rechercher', 'Search'],
+'articles_statut' =&gt; ['Statut', 'Status'],
+'articles_actions' =&gt; ['Actions', 'Actions'],
+'articles_contenu' =&gt; ['Contenu', 'Content'],
+'articles_brouillon' =&gt; ['Brouillon', 'Draft'],
+'articles_publie' =&gt; ['Publié', 'Published'],
+'supprimer' =&gt; ['Supprimer', 'Delete'],
+'modifier' =&gt; ['Modifier', 'Edit'],
+'retour' =&gt; ['Retour', 'Back'],</code></pre>
+
+<h2>3.7 Déclarer les verbes HTTP dans app/AppConfigurations.php</h2>
+<pre><code>public const VERBES_ACTIONS = [
+    'login/authenticate' =&gt; ['POST'],
+    'login/logout'       =&gt; ['POST'],
+    'articles/enregistrer' =&gt; ['POST'],
+    'articles/modifier'    =&gt; ['POST'],
+    'articles/supprimer'   =&gt; ['POST'],
+];</code></pre>
+<p>Par défaut, les méthodes <code>enregistrer</code>, <code>sauvegarder</code>,
+<code>supprimer</code>, <code>traiter</code>, <code>update</code>,
+<code>store</code>, <code>save</code>, <code>insert</code>,
+<code>delete</code>, <code>destroy</code> sont déjà limitées à POST
+(<code>VERBES_DEFAUT_MUTANTS</code>). Déclarer explicitement
+<code>articles/modifier</code> sécurise aussi la modification.</p>
+
+<h2>3.8 Utiliser le module</h2>
+<ol>
+  <li>Connectez-vous sur <code>/login</code> avec le compte administrateur.</li>
+  <li>Ouvrez <code>/articles</code> : liste paginée et recherche.</li>
+  <li>Ouvrez <code>/articles/creer</code> : formulaire avec CSRF automatique.</li>
+  <li>Envoyez le formulaire sur <code>/articles/enregistrer</code> (POST).</li>
+  <li>Modifiez via <code>/articles/editer/1</code> puis
+    <code>/articles/modifier/1</code> (POST).</li>
+  <li>Supprimez via le bouton du tableau : formulaire POST avec CSRF.</li>
+</ol>
+<div class="note">Pour ouvrir ce module aux comptes non administrateurs, ajoutez
+<code>'articles'</code> ou <code>'articles/index'</code> dans
+<code>AppConfigurations::ACCES_NON_ADMIN</code> (zone personnalisable).</div>
+
+<h1 id="arborescence">4. Arborescence et zones personnalisables</h1>
+<table>
+  <thead><tr><th>Chemin</th><th>Rôle</th><th>Statut</th></tr></thead>
+  <tbody>
+    <tr><td><code>app/Controllers/</code></td><td><code>BaseControllers</code>, <code>Login</code>, <code>Accueil</code>, contrôleurs applicatifs.</td><td>Application</td></tr>
+    <tr><td><code>app/Models/</code></td><td><code>BaseModels</code>, <code>UsersModels</code>, modèles applicatifs.</td><td>Application</td></tr>
+    <tr><td><code>app/Views/</code></td><td>Vues, gabarits d’erreur, fragments <code>includes/</code>.</td><td><code>includes/**</code> personnalisable</td></tr>
+    <tr><td><code>app/Perso/</code></td><td>CORE : routeur, middlewares HTTP, Query Builder, formulaires, sessions, sécurité, erreurs, logs, CLI.</td><td>Stable (CORE)</td></tr>
+    <tr><td><code>app/Perso/Database/Migrations/data/</code></td><td>Migrations du cœur : <code>CreateUsersTable</code>, <code>CreateConnexionsTable</code>, <code>AddUsersPreferences</code>.</td><td>Cœur</td></tr>
+    <tr><td><code>app/Extras/</code></td><td>Services transverses : Auth, Cache, Config, Database, Http, Logging, Security, Services, Storage.</td><td>Framework</td></tr>
+    <tr><td><code>app/AppConfigurations.php</code></td><td>Routes publiques, alias, verbes, CSRF, middlewares, rôles, préférences.</td><td>Personnalisable</td></tr>
+    <tr><td><code>app/AppLanguage.php</code></td><td>Dictionnaire FR/EN et langues acceptées.</td><td>Personnalisable</td></tr>
+    <tr><td><code>app/Common.php</code></td><td>Helpers procéduraux de l’application.</td><td>Personnalisable</td></tr>
+    <tr><td><code>app/Database/Migrations/</code></td><td>Migrations de l’application (vide par défaut).</td><td>Personnalisable</td></tr>
+    <tr><td><code>public/</code></td><td><code>index.php</code>, <code>worker.php</code>, <code>.htaccess</code>, assets.</td><td>Racine web</td></tr>
+    <tr><td><code>public/assets/</code></td><td><code>css/theme.css</code>, <code>js/htmx*.js</code>, images.</td><td>Personnalisable</td></tr>
+    <tr><td><code>examples/application-metier/</code></td><td>54 migrations métier d’exemple, hors framework.</td><td>Exemple</td></tr>
+    <tr><td><code>tests/</code></td><td>Suite PHPUnit (534 tests).</td><td>Tests</td></tr>
+    <tr><td><code>tools/</code></td><td><code>lint.php</code>, <code>coverage-threshold.php</code>, <code>verifier-chiffres-doc.php</code>.</td><td>Outils</td></tr>
+    <tr><td><code>docs/</code> et <code>mabdjulu.html</code></td><td>Guide, architecture, ADR.</td><td>Documentation</td></tr>
+    <tr><td><code>writable/</code></td><td>Sessions, logs, cache, bases SQLite, stockage.</td><td>Non versionné</td></tr>
+  </tbody>
+</table>
+
+<h2>Fichiers de la racine</h2>
+<pre><code>mabika                     wrapper CLI (délègue à app/Perso/Database/mabika)
+composer.json / .lock      dépendances et scripts (serve, worker, test, lint, analyse, check)
+phpstan.neon.dist          analyse niveau 8 (tout app/ + tools/lint.php), cible PHP 8.2, sans baseline
+phpunit.xml                configuration PHPUnit
+php.ini                    réglages PHP du projet
+.env / .env.example        configuration locale
+README.md / README.en.md / AGENTS.md / CHANGELOG.md / SECURITY.md / LICENSE
+mabdjulu.html / .pdf       guide complet
+docs/                      DEMARRAGE.md, ARCHITECTURE.md, ADR.md, WORKER.md
+docs/en/                   documentation anglaise (guide, migration, PSR, worker, sécurité)
+examples/                  application-metier/Migrations (54 fichiers)
+.github/workflows/ci.yml   CI : lint, PHPStan, PHPUnit + seuil de couverture
+tools/lint.php             vérification de syntaxe
+tools/coverage-threshold.php  contrôle du seuil de couverture Clover</code></pre>
+
+<h1 id="configuration">5. Configuration</h1>
+
+<h2>5.1 Variables .env</h2>
+<table>
+  <thead><tr><th>Variable</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>APP_ENV</code>, <code>APP_DEBUG</code></td><td>Environnement et détails d’erreur. <code>development</code> / <code>true</code> en local ; <code>production</code> / <code>false</code> en ligne.</td></tr>
+    <tr><td><code>APP_URL</code></td><td>URL de base ; <code>http://127.0.0.1:8000</code> en développement.</td></tr>
+    <tr><td><code>APP_TIMEZONE</code></td><td>Fuseau horaire (défaut <code>UTC</code>).</td></tr>
+    <tr><td><code>APP_DEVISE</code></td><td>Devise affichée par défaut (<code>EUR</code> si vide).</td></tr>
+    <tr><td><code>APP_PERIODE</code>, <code>APP_PERIODE_REFERENCE</code></td><td>Période affichée par <code>Periode</code> / <code>periode_sco()</code>.</td></tr>
+    <tr><td><code>DB_SGBD</code>, <code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASS</code></td><td>Connexion MySQL/MariaDB ou PostgreSQL.</td></tr>
+    <tr><td><code>SQLITE_PRIVATE_PATH</code>, <code>SQLITE_PUBLIC_PATH</code></td><td>Emplacement des bases SQLite (défaut <code>writable/</code>).</td></tr>
+    <tr><td><code>DB_CRYPT_KEY</code>, <code>DB_CRYPT_KEY_OLD</code></td><td>Clé AES-256-GCM et anciennes clés (rotation).</td></tr>
+    <tr><td><code>DB_ENCRYPT_COLUMNS</code></td><td><code>true</code> par défaut ; <code>false</code> coupe le chiffrement des colonnes.</td></tr>
+    <tr><td><code>CACHE_DRIVER</code>, <code>CACHE_PREFIX</code>, <code>REDIS_*</code></td><td>Cache fichier (défaut) ou Redis, avec repli fichier.</td></tr>
+    <tr><td><code>TENANT_DB_PATH</code>, <code>TEMP_DB_FILE</code></td><td>Chemins explicites lus par <code>RuntimeContext</code> pour les bases nommées ou temporaires.</td></tr>
+    <tr><td><code>SEED_PROGRAMMEUR_PASSWORD</code>, <code>SEED_ADMIN_PASSWORD</code>, <code>SEED_INVITE_PASSWORD</code>, <code>SEED_USER_PASSWORD</code></td><td>Mots de passe des comptes créés par les seeders/migrations.</td></tr>
+  </tbody>
+</table>
+
+<h2>5.2 AppConfigurations (zone personnalisable)</h2>
+<table>
+  <thead><tr><th>Constante</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>NOM_APPLICATION</code></td><td>Nom affiché dans les vues, PDF et pages d’erreur.</td></tr>
+    <tr><td><code>NOM_BASE_PRINCIPALE</code></td><td>Nom de la base SQLite principale (défaut <code>mabdjulu</code>).</td></tr>
+    <tr><td><code>ITEMS_PAR_PAGE</code>, <code>DEVISE_FORMAT_DEFAUT</code></td><td>Pagination générique et devise par défaut.</td></tr>
+    <tr><td><code>CONTROLEUR_DEFAUT</code>, <code>METHODE_DEFAUT</code>, <code>LOGIN</code>, <code>DASHBOARD</code></td><td>Routage de base et redirections.</td></tr>
+    <tr><td><code>RENOMMAGE_CLASSES</code>, <code>RENOMMAGE_METHODES</code></td><td>Alias de segments d’URL.</td></tr>
+    <tr><td><code>SEGMENTS_FILTRES</code></td><td>Segments de liste réinjectés en paramètres (<code>q</code>, <code>page</code>, <code>tri</code>…).</td></tr>
+    <tr><td><code>EXTENSIONS_AUTORISEES</code></td><td>Extensions acceptées (<code>.mab</code>, vide) ; les autres donnent 415.</td></tr>
+    <tr><td><code>ROUTES_PUBLIQUES</code></td><td>Contrôleurs accessibles sans connexion.</td></tr>
+    <tr><td><code>VERBES_ACTIONS</code>, <code>VERBES_DEFAUT_MUTANTS</code></td><td>Verbes HTTP autorisés par action.</td></tr>
+    <tr><td><code>CSRF_FIELD</code>, <code>CSRF_HEADER</code>, <code>CSRF_VERBES_PROTEGES</code>, <code>CSRF_EXEMPTIONS</code></td><td>Configuration CSRF. <code>CSRF_EXEMPTIONS</code> est vide par défaut.</td></tr>
+    <tr><td><code>THROTTLE_ROUTES</code>, <code>THROTTLE_MAX</code>, <code>THROTTLE_FENETRE</code></td><td>Limitation de débit des routes d’authentification (12 / 60 s par défaut).</td></tr>
+    <tr><td><code>MIDDLEWARE_GLOBAUX</code></td><td>Liste ordonnée des middlewares globaux.</td></tr>
+    <tr><td><code>ACCES_NON_ADMIN</code></td><td>Routes ouvertes aux comptes non administrateurs.</td></tr>
+    <tr><td><code>ROLES_HIERARCHIE</code>, <code>ROLES_PERMISSIONS</code></td><td>Rôles, niveaux et permissions (matrice personnalisable).</td></tr>
+    <tr><td><code>PREFERENCES_UTILISATEUR</code></td><td>Mapping clé de session =&gt; colonne <code>users</code> (les colonnes absentes sont ignorées).</td></tr>
+    <tr><td><code>FOURNISSEUR_UTILISATEURS</code></td><td>Classe du fournisseur d’utilisateurs (<code>UsersModels</code> par défaut).</td></tr>
+    <tr><td><code>TRUSTED_PROXIES</code></td><td>Proxys autorisés à fournir <code>X-Forwarded-For</code>.</td></tr>
+  </tbody>
+</table>
+
+<h1 id="cycle-requete">6. Cycle de vie d’une requête</h1>
+<pre><code>Requête HTTP
+  → public/index.php
+  → Configs.php (constantes, .env, environnement, session, erreurs)
+  → BaseControllers::run()
+      → RequetePerso (méthode, chemin, segments, POST, en-têtes, JSON)
+      → MiddlewarePipeline
+          → ThrottleMiddleware    (RateLimiterInterface)
+          → CsrfMiddleware        (POST/PUT/PATCH/DELETE)
+          → AuthMiddleware        (RouteContextInterface + AuthorizationService)
+          → SecurityHeadersMiddleware
+          → CacheHeadersMiddleware
+          → DebugToolbarMiddleware (si actif)
+      → go() : vérification du verbe, chargement du contrôleur, appel de la méthode
+      → ReponsePerso::envoyer() (émet un éventuel contenu mis en tampon)
+  → Réponse HTTP</code></pre>
+<p>Les middlewares utilisent <code>preparerHtml()</code>, <code>preparerJson()</code>
+ou <code>preparerTexte()</code> : ils n’écrivent pas directement sur la sortie.
+<code>run()</code> appelle <code>envoyer()</code> une seule fois à la fin du
+pipeline.</p>
+
+<h1 id="routage">7. Routage par segments</h1>
+<pre><code>/                         → /accueil/index
+/login                    → /login/index
+/login/authenticate       → POST : connexion
+/login/logout             → POST : déconnexion
+/articles                 → /articles/index
+/articles/editer/42       → /articles/editer/42
+/articles/q/article/page/2 → liste filtrée (état mémorisé, sans query string)
+/accueil/langue/en        → changement de langue
+/fichier.mab              → extension autorisée
+/fichier.pdf              → erreur 415</code></pre>
+<ul>
+  <li>1er segment = contrôleur (<code>App\Controllers\Nom</code>), 2e = méthode
+    (<code>index</code> par défaut), suivants = paramètres lus avec
+    <code>routeur()-&gt;param(n)</code>.</li>
+  <li><code>SEGMENTS_FILTRES</code> (<code>q</code>, <code>page</code>,
+    <code>tout</code>, <code>tri</code>, <code>sens</code>, <code>type</code>,
+    <code>statut</code>, <code>annee</code>, <code>mois</code>,
+    <code>date</code>) sont réinjectés en paramètres via
+    <code>lireSegmentsAssoc()</code> / <code>etatListe()</code>.</li>
+  <li><code>RENOMMAGE_CLASSES</code> et <code>RENOMMAGE_METHODES</code> créent
+    des alias sans toucher au CORE.</li>
+  <li>Méthodes routables : celles du contrôleur ; une liste blanche
+    <code>actions()</code> peut restreindre encore.</li>
+  <li>Extensions : <code>.mab</code> et aucune ; sinon réponse 415.</li>
+  <li>Construire les liens avec <code>routeur()-&gt;url('articles/editer/1')</code>,
+    <code>routeur()-&gt;base_url('articles')</code>, <code>href()</code>,
+    <code>baseUrl()</code>. Jamais de query string pour les filtres.</li>
+  <li>Un verbe non autorisé donne un 405 avec l’en-tête <code>Allow</code>.</li>
+</ul>
+<pre><code>&lt;a href="&lt;?= routeur()-&gt;base_url('articles'); ?&gt;"&gt;Articles&lt;/a&gt;
+&lt;a href="&lt;?= routeur()-&gt;url('articles/editer/' . $article-&gt;id); ?&gt;"&gt;Modifier&lt;/a&gt;
+
+// Redirection interne (termine la requête)
+redirect()-&gt;to('articles');</code></pre>
+
+<h1 id="middlewares">8. Middlewares</h1>
+<p>Ordre par défaut défini dans <code>AppConfigurations::MIDDLEWARE_GLOBAUX</code> :</p>
+<table>
+  <thead><tr><th>Middleware</th><th>Effet</th></tr></thead>
+  <tbody>
+    <tr><td><code>ThrottleMiddleware</code></td><td>Limite les routes de <code>THROTTLE_ROUTES</code>. Stockage <code>RateLimiterInterface</code> injectable ; <code>FileRateLimiter</code> par défaut avec <code>flock</code>.</td></tr>
+    <tr><td><code>CsrfMiddleware</code></td><td>Vérifie le champ <code>le__csrf</code> ou l’en-tête <code>X-CSRF-Token</code> sur POST, PUT, PATCH, DELETE. Réponse 419 traduite sinon.</td></tr>
+    <tr><td><code>AuthMiddleware</code></td><td>Routes publiques, redirections, restrictions non-admin. Délègue à <code>AuthorizationService</code> et lit le contexte via <code>RouteContextInterface</code>.</td></tr>
+    <tr><td><code>SecurityHeadersMiddleware</code></td><td>En-têtes de sécurité HTTP (CSP en production).</td></tr>
+    <tr><td><code>CacheHeadersMiddleware</code></td><td>En-têtes de cache.</td></tr>
+    <tr><td><code>DebugToolbarMiddleware</code></td><td>Barre de debug si l’environnement l’autorise.</td></tr>
+  </tbody>
+</table>
+
+<h2>Créer un middleware custom</h2>
+<pre><code>&lt;?php
+declare(strict_types=1);
+
+namespace App\Extras\Http;
+
+use App\Perso\Http\MiddlewareInterface;
+use App\Perso\Http\ReponsePerso;
+use App\Perso\Http\RequetePerso;
+
+final class TimingMiddleware implements MiddlewareInterface
+{
+    public function handle(RequetePerso $requete, ReponsePerso $reponse, callable $next): void
+    {
+        $debut = microtime(true);
+        $next();
+        $reponse-&gt;enTete('X-Reponse-Ms', (string) round((microtime(true) - $debut) * 1000, 2));
+    }
+}</code></pre>
+<p>Puis ajoutez <code>App\Extras\Http\TimingMiddleware::class</code> dans
+<code>AppConfigurations::MIDDLEWARE_GLOBAUX</code>. Un middleware peut arrêter
+la chaîne :</p>
+<pre><code>if (!$condition) {
+    $reponse-&gt;preparerJson(['erreur' =&gt; laLang('erreur_page_message_403')], 403);
+    return; // le contrôleur n'est pas appelé, envoyer() émettra le JSON
+}
+$next();</code></pre>
+
+<h2>Réponse HTTP</h2>
+<pre><code>$reponse = reponse();
+$reponse-&gt;statut(201)
+    -&gt;enTete('X-Exemple', 'valeur')
+    -&gt;preparerJson(['ok' =&gt; true]); // envoyée par BaseControllers::run()
+
+// Sorties directes (contrôleurs legacy ou test) :
+$reponse-&gt;json(['ok' =&gt; true]);
+$reponse-&gt;html('&lt;p&gt;Bonjour&lt;/p&gt;');
+$reponse-&gt;texte('OK');
+$reponse-&gt;rediriger('/login'); // termine le script</code></pre>
+
+<h1 id="controleurs">9. Contrôleurs</h1>
+<p>Un contrôleur étend <code>App\Controllers\BaseControllers</code>. Il
+dispose de <code>pdo()</code>, <code>pdoGle()</code>, <code>views()</code>,
+<code>viewsAll()</code> (global), <code>etatListe()</code>,
+<code>param()</code>, <code>input()</code>, <code>post()</code>,
+<code>session()</code>, <code>estPost()</code>, <code>estHtmx()</code>,
+<code>estAjax()</code>, <code>json()</code>, <code>redirect()</code>, et des
+helpers de rôle (<code>role()</code>, <code>estRole()</code>,
+<code>peut()</code>, <code>exigerRole()</code>, <code>exigerPermission()</code>,
+<code>refuserSiNonAdmin()</code>).</p>
+
+<h2>Exemple : contrôleur avec réponse HTML, JSON et htmx</h2>
+<pre><code>&lt;?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+final class Taches extends BaseControllers
+{
+    public function actions(): array
+    {
+        return ['index', 'enregistrer', 'supprimer'];
+    }
+
+    public function index(): void
+    {
+        if ($this-&gt;estHtmx()) {
+            $this-&gt;views('taches/_liste', ['taches' =&gt; []]);
+            return;
+        }
+
+        viewsAll('taches/index', [
+            'app' =&gt; $this,
+            'titre' =&gt; laLang('taches_titre'),
+        ]);
+    }
+
+    public function enregistrer(): void
+    {
+        if ($this-&gt;estAjax()) {
+            $this-&gt;json(['succes' =&gt; true]);
+            return;
+        }
+        succesFlash(laLang('flash_succes_enregistrement'));
+        $this-&gt;reponse()-&gt;rediriger($this-&gt;base_url('taches'));
+    }
+
+    public function supprimer(): void
+    {
+        $this-&gt;exigerRole('admin', 'programmeur');
+        // ... suppression via Query Builder ...
+        redirect()-&gt;to('taches');
+    }
+}</code></pre>
+<div class="note"><code>views()</code> rend un fragment ; <code>viewsAll()</code>
+rend <code>includes/header</code>, <code>includes/menus</code>, la vue puis
+<code>includes/footer</code>. Les données passent dans un tableau et sont
+extraites dans la vue.</div>
+
+<h2>Listes et filtres en segments</h2>
+<pre><code>$etat = $this-&gt;etatListe(
+    'articles',
+    ['q' =&gt; '', 'page' =&gt; 1, 'tri' =&gt; 'created_at'],
+    ['q' =&gt; 'q', 'page' =&gt; 'page', 'tri' =&gt; 'tri']
+);
+$page = max(1, (int) $etat['page']);
+$segment = $this-&gt;lireSegmentsAssoc(); // ['q' =&gt; 'article', 'page' =&gt; '2']</code></pre>
+<p>L’état est mémorisé en session : un retour sur la liste restaure recherche,
+filtres, tri et page.</p>
+
+<h1 id="modeles">10. Modèles et PDO</h1>
+<ul>
+  <li><code>App\Models\BaseModels</code> hérite de <code>App\Perso\SQLPerso</code>
+    et expose <code>$this-&gt;pdo_gle</code> (base principale SQLite) et
+    <code>invaliderCache()</code>.</li>
+  <li><code>App\Models\UsersModels</code> implémente
+    <code>UserProviderInterface</code> : <code>trouver()</code> vérifie les
+    identifiants, <code>presenterSession()</code> expose les champs génériques.</li>
+  <li><code>SQLPerso</code> gère les connexions SQLite/MySQL/MariaDB/PostgreSQL,
+    le chiffrement des colonnes, les fonctions SQLite <code>ENCODE</code> /
+    <code>DECODE</code>.</li>
+  <li><code>BaseControllers::pdo()</code> ouvre la base nommée choisie en session
+    (<code>choix_bdd</code>), avec repli sur la base principale ;
+    <code>pdoGle()</code> ouvre toujours la base principale.</li>
+  <li><code>RuntimeContext</code> résout les chemins de bases :
+    setter explicite → <code>TENANT_DB_PATH</code> / <code>TEMP_DB_FILE</code> →
+    session de transition → repli.</li>
+</ul>
+
+<h2>Exemple de modèle</h2>
+<pre><code>&lt;?php
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Perso\MyQueryPerso3;
+
+final class TachesModels extends BaseModels
+{
+    protected string $table = 'taches';
+
+    public function tousActifs(): array
+    {
+        return (new MyQueryPerso3())
+            -&gt;select('id, titre, statut')
+            -&gt;from($this-&gt;table)
+            -&gt;where(['statut' =&gt; 'active'])
+            -&gt;orderBy(['titre' =&gt; 'ASC'])
+            -&gt;getArray($this-&gt;pdo_gle);
+    }
+
+    public function creer(array $donnees): int
+    {
+        (new MyQueryPerso3())-&gt;insert($this-&gt;table, $donnees)
+            -&gt;execute($this-&gt;pdo_gle, 'BOOL');
+        return (int) $this-&gt;pdo_gle-&gt;lastInsertId();
+    }
+}</code></pre>
+
+<h2>Contrat DatabaseInterface</h2>
+<pre><code>use App\Extras\Database\DatabaseInterface;
+
+/** @var DatabaseInterface $db */
+$db = service(DatabaseInterface::class);
+$lignes = $db-&gt;requete('SELECT id, titre FROM articles WHERE statut = ?', ['publie']);
+$nb = $db-&gt;executer('UPDATE articles SET statut = ? WHERE id = ?', ['archive', 12]);
+$pdo = $db-&gt;pdo();</code></pre>
+
+<h1 id="query-builder">11. Query Builder v3 : MyQueryPerso3</h1>
+<p>Toutes les valeurs passent par des paramètres liés. Les identifiants (tables,
+colonnes, directions) sont validés par <code>Extras\Database\Identifier</code>.
+Les statements préparés sont mémorisés par <code>PreparedStatementCache</code>
+(par connexion PDO et par SQL).</p>
+
+<h2>Lire</h2>
+<pre><code>use App\Perso\MyQueryPerso3;
+
+$pdo = $this-&gt;pdoGle();
+
+$articles = (new MyQueryPerso3())
+    -&gt;select('id, titre, statut')
+    -&gt;from('articles')
+    -&gt;where(['statut' =&gt; 'publie'])
+    -&gt;and(['created_at' =&gt; '2026-01-01'], '&gt;=')
+    -&gt;or(['statut' =&gt; 'brouillon'])
+    -&gt;orderBy(['created_at' =&gt; 'DESC'])
+    -&gt;forPage(1, 15)
+    -&gt;get($pdo);          // liste d'objets
+
+$lignes = (new MyQueryPerso3())
+    -&gt;select()
+    -&gt;from('articles')
+    -&gt;whereIn('id', [1, 2, 3])
+    -&gt;andNotIn('statut', ['supprime'])
+    -&gt;getArray($pdo);    // liste de tableaux associatifs
+
+$un = (new MyQueryPerso3())-&gt;select()-&gt;from('articles')-&gt;where(['id' =&gt; 1])-&gt;first($pdo);
+$unTableau = (new MyQueryPerso3())-&gt;select()-&gt;from('articles')-&gt;where(['id' =&gt; 1])-&gt;firstArray($pdo);
+$titre = (new MyQueryPerso3())-&gt;select('titre')-&gt;from('articles')-&gt;where(['id' =&gt; 1])-&gt;value($pdo, 'titre');
+$titres = (new MyQueryPerso3())-&gt;select('titre')-&gt;from('articles')-&gt;pluck($pdo, 'titre');
+$existe = (new MyQueryPerso3())-&gt;from('articles')-&gt;where(['id' =&gt; 1])-&gt;exists($pdo);</code></pre>
+
+<h2>Conditions</h2>
+<pre><code>// Null, entre deux, colonnes, SQL brut avec paramètres liés
+(new MyQueryPerso3())-&gt;select()-&gt;from('articles')
+    -&gt;whereNull('deleted_at')
+    -&gt;andNotNull('titre')
+    -&gt;andBetween('id', [1, 100])
+    -&gt;whereColumn('updated_at', 'created_at', '&gt;')
+    -&gt;getArray($pdo);
+
+// whereRaw / andRaw / orRaw acceptent des paramètres liés
+(new MyQueryPerso3())-&gt;select()-&gt;from('articles')
+    -&gt;whereRaw('titre LIKE ?', ['%php%'])
+    -&gt;andRaw('statut = ?', ['publie'])
+    -&gt;getArray($pdo);</code></pre>
+<div class="warning">N’interpolez jamais une valeur utilisateur dans une chaîne
+SQL. Utilisez <code>where(['colonne' =&gt; $valeur])</code>, <code>whereRaw()</code>
+avec <code>?</code>, ou <code>opere()</code> avec des paramètres liés.</div>
+
+<h2>Jointures, groupement, tri</h2>
+<pre><code>(new MyQueryPerso3())-&gt;select('a.id, a.titre, c.nom AS categorie')
+    -&gt;from('articles a')
+    -&gt;leftJoin('categories c', 'c.id = a.categorie_id')
+    -&gt;where(['a.statut' =&gt; 'publie'])
+    -&gt;groupBy('a.id')
+    -&gt;orderBy(['a.created_at' =&gt; 'DESC'])
+    -&gt;limit(20)
+    -&gt;getArray($pdo);
+
+// Tri aléatoire selon le dialecte : RAND() en MySQL, RANDOM() en SQLite/PgSQL
+$aleatoire = (new MyQueryPerso3())-&gt;select()-&gt;from('articles')-&gt;orderByRand()-&gt;limit(5)-&gt;get($pdo);</code></pre>
+
+<h2>Écrire</h2>
+<pre><code>$ok = (new MyQueryPerso3())
+    -&gt;insert('articles', [
+        'titre' =&gt; 'Premier article',
+        'contenu' =&gt; 'Texte de l’article',
+        'statut' =&gt; 'brouillon',
+    ])
+    -&gt;execute($pdo, 'BOOL');
+
+$ok = (new MyQueryPerso3())
+    -&gt;update('articles', ['statut' =&gt; 'publie'])
+    -&gt;where(['id' =&gt; 12])
+    -&gt;execute($pdo, 'BOOL');
+
+$ok = (new MyQueryPerso3())
+    -&gt;delete('articles')
+    -&gt;where(['id' =&gt; 12])
+    -&gt;execute($pdo, 'BOOL');
+
+// Incrément / décrément atomiques
+(new MyQueryPerso3())-&gt;increment('articles', 'vues', 1)-&gt;where(['id' =&gt; 12])-&gt;execute($pdo, 'BOOL');</code></pre>
+
+<h2>Pagination performante</h2>
+<pre><code>$qb = (new MyQueryPerso3())
+    -&gt;select()
+    -&gt;from('articles')
+    -&gt;where(['statut' =&gt; 'publie'])
+    -&gt;orderBy(['created_at' =&gt; 'DESC']);
+
+$page = $qb-&gt;paginate($pdo, 2, 15);
+// $page = [
+//   'data' =&gt; objets de la page,
+//   'current_page' =&gt; 2, 'per_page' =&gt; 15,
+//   'total' =&gt; 120, 'last_page' =&gt; 8,
+//   'from' =&gt; 16, 'to' =&gt; 30,
+// ]
+
+// Comptage sans ORDER BY, LIMIT ni tri aléatoire
+$total = (new MyQueryPerso3())-&gt;from('articles')-&gt;where(['statut' =&gt; 'publie'])-&gt;countOptimise($pdo);
+$total2 = (new MyQueryPerso3())-&gt;from('articles')-&gt;count($pdo);</code></pre>
+
+<h2>Transactions</h2>
+<pre><code>use PDO;
+
+$resultat = (new MyQueryPerso3())-&gt;transaction($pdo, static function (PDO $pdo): int {
+    (new MyQueryPerso3())-&gt;insert('articles', ['titre' =&gt; 'A'])-&gt;execute($pdo, 'BOOL');
+    (new MyQueryPerso3())-&gt;insert('articles', ['titre' =&gt; 'B'])-&gt;execute($pdo, 'BOOL');
+    return 2;
+});
+// En cas d'exception, rollBack() est appelé automatiquement.</code></pre>
+
+<h2>SQL brut et dialectes</h2>
+<pre><code>$qb = new MyQueryPerso3();
+$lignes = $qb-&gt;opere($pdo, 'SELECT * FROM articles WHERE statut = ?', ['publie']);
+$ok = $qb-&gt;opere($pdo, 'DELETE FROM articles WHERE id = ?', [12], true);
+
+// SQL libre ajouté à la requête construite
+$sql = (new MyQueryPerso3())-&gt;select()-&gt;from('articles')-&gt;libreSql('ORDER BY RAND() LIMIT 5')-&gt;toSql();
+
+// Générer le SQL pour un dialecte précis
+$sqlMysql = (new MyQueryPerso3())-&gt;select()-&gt;from('articles')-&gt;limit(10, 20)-&gt;toSql('mysql');
+// SELECT * FROM articles LIMIT 20, 10
+$sqlPg = (new MyQueryPerso3())-&gt;select()-&gt;from('articles')-&gt;limit(10, 20)-&gt;toSql('pgsql');
+// SELECT * FROM articles LIMIT 10 OFFSET 20
+$sqlLite = (new MyQueryPerso3())-&gt;select()-&gt;from('articles')-&gt;limit(10, 20)-&gt;toSql('sqlite');
+// SELECT * FROM articles LIMIT 10 OFFSET 20</code></pre>
+<div class="note"><code>execute()</code> détermine la grammaire depuis le PDO réel.
+<code>toSql()</code> garde MySQL par défaut pour la compatibilité ;
+<code>toSql('sqlite')</code> ou <code>toSql('pgsql')</code> cible un dialecte.
+<code>sqlLibre()</code> et <code>opere()</code> propagent désormais les
+exceptions : une erreur SQL n’est plus masquée.</div>
+
+<h1 id="formulaires">12. Formulaires et validation</h1>
+
+<h2>Générer un formulaire</h2>
+<pre><code>&lt;?php
+$form = form();
+$form-&gt;ajoutForm(routeur()-&gt;url('articles/enregistrer'), 'POST', laLang('articles_creer'));
+// Le champ caché le__csrf est injecté automatiquement pour POST.
+$form-&gt;ajoutTexte(laLang('titre'), 'titre', $ancien['titre'] ?? '');
+$form-&gt;ajoutEmail(laLang('email'), 'email', $ancien['email'] ?? '');
+$form-&gt;ajoutMdp(laLang('mot_de_passe'), 'passwordUser');
+$form-&gt;ajoutHidden('action', 'enregistrer');
+$form-&gt;ajoutSelectArray(laLang('articles_statut'), 'statut', [
+    'brouillon' =&gt; laLang('articles_brouillon'),
+    'publie' =&gt; laLang('articles_publie'),
+], 'brouillon');
+$form-&gt;ajoutSubmit('enregistrer', laLang('enregistrer'));
+$form-&gt;afficherForm(true);
+?&gt;</code></pre>
+
+<h2>Valider avec ValidationResult</h2>
+<pre><code>$validation = valid()-&gt;validerFormulaire([
+    'titre' =&gt; 'trim|required|min_length:3|max_length:200',
+    'contenu' =&gt; 'trim|required',
+    'statut' =&gt; 'trim|required',
+]);
+
+if (!$validation-&gt;estValide()) {
+    session()-&gt;setErrors($validation-&gt;erreurs());
+    session()-&gt;setOldInput($_POST);
+    $message = $validation-&gt;premiereErreur() ?? laLang('erreur_inconnue');
+    setFlash('erreur', ErreursPerso::danger($message));
+    redirect()-&gt;to('articles/creer');
+}
+
+$valeurs = $validation-&gt;valeurs();
+$titre = (string) $validation-&gt;valeur('titre');
+// ValidationResult : estValide(), valeurs(), valeur($champ), erreurs(), premiereErreur()</code></pre>
+
+<h2>Règles de validation courantes</h2>
+<table>
+  <thead><tr><th>Règle</th><th>Effet</th></tr></thead>
+  <tbody>
+    <tr><td><code>trim</code></td><td>Supprime les espaces autour de la valeur (ajouté automatiquement).</td></tr>
+    <tr><td><code>required</code></td><td>Champ non vide.</td></tr>
+    <tr><td><code>email</code></td><td>Adresse e-mail valide.</td></tr>
+    <tr><td><code>numeric</code> / <code>nombre</code></td><td>Valeur numérique.</td></tr>
+    <tr><td><code>alpha</code>, <code>alphanum</code>, <code>password</code></td><td>Caractères autorisés.</td></tr>
+    <tr><td><code>min_length:N</code>, <code>max_length:N</code></td><td>Longueur de chaîne.</td></tr>
+    <tr><td><code>min:N</code>, <code>max:N</code></td><td>Bornes numériques.</td></tr>
+    <tr><td><code>date</code>, <code>date_fr</code>, <code>date_en</code></td><td>Formats de date.</td></tr>
+    <tr><td><code>strip_tags</code>, <code>htmlspecialchars</code></td><td>Nettoyage HTML.</td></tr>
+    <tr><td><code>phone</code></td><td>Numéro de téléphone formaté.</td></tr>
+  </tbody>
+</table>
+<p>Chaque message d’erreur passe par <code>Language</code> partagé via
+<code>service(TranslatorInterface::class)</code> ; les erreurs sont traduites
+FR/EN.</p>
+
+<h1 id="vues">13. Vues et fragments</h1>
+<ul>
+  <li><code>views('articles/index', $donnees)</code> rend un fragment
+    <code>app/Views/articles/index_vue.php</code> (ou <code>index.php</code>).</li>
+  <li><code>viewsAll('articles/index', $donnees)</code> ajoute
+    <code>includes/header</code>, <code>includes/menus</code> et
+    <code>includes/footer</code>.</li>
+  <li><code>vue('includes/pagination', $donnees)</code> rend un fragment
+    partagé.</li>
+  <li>Les données du tableau sont extraites dans la vue ; <code>$app</code>
+    correspond au routeur.</li>
+  <li>Échappez toute sortie : <code>escape($valeur)</code>,
+    <code>secure($valeur)</code>, <code>htmlspecialchars()</code>.</li>
+  <li>La pagination est thémable : <code>PaginationPerso::toArray()</code>
+    expose <code>current_page</code>, <code>total_pages</code>,
+    <code>pages</code>, <code>prev</code>, <code>next</code>,
+    <code>urls</code> ; <code>render()</code> utilise
+    <code>app/Views/includes/pagination.php</code>.</li>
+</ul>
+
+<h2>Exemple de pagination</h2>
+<pre><code>$pagination = new \App\Perso\PaginationPerso(
+    (int) $resultat['current_page'],
+    (int) $resultat['total'],
+    (int) $resultat['per_page'],
+    5,
+    routeur()-&gt;url('articles/index') . '/page/%d'
+);
+
+$donnees = $pagination-&gt;toArray();
+$html = $pagination-&gt;render();
+// Le fragment inclut les classes dataTables_paginate, paginate_button,
+// page-item, previous, next et les libellés traduits Précédent / Suivant.</code></pre>
+
+<h2>Exemple de fragment de vue</h2>
+<pre><code>&lt;?php // app/Views/articles/index_vue.php — rendu via viewsAll() ?&gt;
+&lt;div class="page-header"&gt;
+  &lt;h2&gt;&lt;?= escape(laLang('articles_titre')); ?&gt;&lt;/h2&gt;
+  &lt;p&gt;
+    &lt;a href="&lt;?= routeur()-&gt;base_url('articles/creer'); ?&gt;"&gt;
+      &lt;?= escape(laLang('articles_creer')); ?&gt;
+    &lt;/a&gt;
+  &lt;/p&gt;
+&lt;/div&gt;
+&lt;?php // La liste et la pagination sont rendues ci-dessous ;
+      // les flashs sont déjà affichés par includes/menus.php. ?&gt;</code></pre>
+<div class="note">Le fragment <code>includes/menus.php</code> affiche déjà les
+flashs une seule fois ; ne les dupliquez pas dans la vue. Utilisez
+<code>ErreursPerso::succes()</code> / <code>danger()</code> pour construire
+les alertes.</div>
+
+<h1 id="sessions">14. Sessions, CSRF, flash</h1>
+
+<h2>SessionManager</h2>
+<pre><code>session()-&gt;set('panier', ['id' =&gt; 1]);
+$panier = session()-&gt;get('panier', []);
+$existe = session()-&gt;has('panier');
+session()-&gt;delete('panier');
+session()-&gt;clear();
+
+session()-&gt;setErrors(['email' =&gt; 'Adresse invalide']);
+$erreurs = session()-&gt;getErrors();
+session()-&gt;setOldInput($_POST);
+$ancienEmail = session()-&gt;old('email', '');
+
+// Helpers globaux
+setSess('cle', 'valeur');
+$valeur = getSess('cle');
+arraySess(['id_user' =&gt; 1, 'name_user' =&gt; 'Ada']);</code></pre>
+
+<h2>CSRF</h2>
+<pre><code>&lt;!-- Formulaire HTML classique --&gt;
+&lt;input type="hidden" name="le__csrf" value="&lt;?= escape(session()-&gt;csrfToken()); ?&gt;"&gt;
+
+&lt;!-- AJAX / htmx --&gt;
+&lt;meta name="csrf-token" content="&lt;?= escape(session()-&gt;csrfToken()); ?&gt;"&gt;
+&lt;script&gt;
+fetch('/articles/enregistrer', {
+  method: 'POST',
+  headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content }
+});
+&lt;/script&gt;</code></pre>
+<p><code>CsrfMiddleware</code> couvre POST, PUT, PATCH et DELETE ; le jeton
+est comparé avec <code>hash_equals()</code>. <code>CSRF_EXEMPTIONS</code> est
+vide : ne jamais désactiver le middleware ni ignorer une réponse 419.</p>
+
+<h2>Flashs et notifications</h2>
+<pre><code>setFlash('error_login', ErreursPerso::danger(laLang('connexion_resaisir')));
+if (hasFlash('error_login')) {
+    echo getFlash('error_login');
+}
+
+succesFlash(laLang('flash_succes_enregistrement'));
+erreurFlash(laLang('flash_erreur_survenue'));
+mixFlash(laLang('erreur_duplicate'));
+
+// Notifications HTML simples (sans jQuery)
+echo ErreursPerso::succes('Enregistré');
+echo ErreursPerso::danger('Une erreur est survenue');
+echo ErreursPerso::mab_succes2(null, null);</code></pre>
+
+<h1 id="auth">15. Authentification, rôles, permissions</h1>
+
+<h2>AuthService et fournisseur d’utilisateurs</h2>
+<pre><code>use App\Extras\Auth\AuthService;
+use App\Extras\Auth\UserProviderInterface;
+
+final class MonProvider implements UserProviderInterface
+{
+    public function trouver(string $identifiant, string $motDePasse): array
+    {
+        $user = (object) ['id' =&gt; 7, 'username' =&gt; 'ada', 'email' =&gt; $identifiant, 'function' =&gt; 'admin'];
+        return [true, true, $user]; // [message, champ, utilisateur|null]
+    }
+
+    public function presenterSession(object $utilisateur): array
+    {
+        return [
+            'id_user' =&gt; $utilisateur-&gt;id,
+            'name_user' =&gt; $utilisateur-&gt;username,
+            'email_user' =&gt; $utilisateur-&gt;email,
+            'function_user' =&gt; $utilisateur-&gt;function,
+        ];
+    }
+}
+
+$auth = (new AuthService())-&gt;definirProvider(new MonProvider());
+[$message, $champ, $utilisateur] = $auth-&gt;authentifier('ada@example.com', 'secret');
+$session = $auth-&gt;donneesSession($utilisateur);</code></pre>
+<p>Pour brancher votre fournisseur globalement, définissez
+<code>AppConfigurations::FOURNISSEUR_UTILISATEURS</code>. Les préférences
+optionnelles sont déclarées dans
+<code>AppConfigurations::PREFERENCES_UTILISATEUR</code> :</p>
+<pre><code>public const PREFERENCES_UTILISATEUR = [
+    'image_user' =&gt; 'picture',
+    'menu_user'  =&gt; ['colonne' =&gt; 'menu_reduit', 'type' =&gt; 'bool_oui'],
+    // 'langue_user' =&gt; 'langue',
+];</code></pre>
+
+<h2>Rôles et permissions</h2>
+<pre><code>// AppConfigurations
+public const ROLES_HIERARCHIE = [
+    'programmeur' =&gt; 4,
+    'admin' =&gt; 3,
+    'utilisateur' =&gt; 2,
+    'invite' =&gt; 1,
+];
+
+public const ROLES_PERMISSIONS = [
+    'programmeur' =&gt; ['*'],
+    'admin' =&gt; ['*'],
+    'utilisateur' =&gt; ['lire', 'creer', 'modifier', 'exporter', 'demander'],
+    'invite' =&gt; ['lire'],
+];</code></pre>
+<pre><code>// Dans un contrôleur
+$this-&gt;exigerRole('admin', 'programmeur');
+$this-&gt;exigerPermission('creer');
+if ($this-&gt;peut('modifier')) { /* ... */ }
+if ($this-&gt;refuserSiNonAdmin()) { return; }
+
+// Helpers globaux
+estConnecte();
+estAdmin();
+estProgrammeur();
+role();
+peut('lire');
+definirPermissions(['admin' =&gt; ['*'], 'lecteur' =&gt; ['lire']]);
+rolesListe();</code></pre>
+
+<h2>Login</h2>
+<ul>
+  <li>Formulaire CSRF sur <code>/login</code> ; POST vers
+    <code>/login/authenticate</code> (déclaré dans <code>VERBES_ACTIONS</code>).</li>
+  <li>Blocage temporaire après plusieurs échecs consécutifs par IP
+    (<code>BLOQUAGE_SEUIL</code>, <code>BLOQUAGE_DUREE</code> dans
+    <code>Login</code>).</li>
+  <li>Journalisation des connexions dans la table <code>connexions</code>.</li>
+  <li>Régénération de session à la connexion
+    (<code>session_regenerate_id(true)</code>) et purge à la déconnexion.</li>
+  <li>Déconnexion : POST <code>/login/logout</code> avec CSRF ; une requête GET
+    est refusée (405).</li>
+</ul>
+
+<h2>AuthorizationService</h2>
+<pre><code>use App\Extras\Auth\AuthorizationService;
+
+$autorisation = new AuthorizationService();
+$autorisation-&gt;estRoutePublique('login');           // true
+$autorisation-&gt;peutAccederNonAdmin('accueil', 'index'); // true (dashboard)
+$autorisation-&gt;peutAccederNonAdmin('articles', 'index'); // false
+$autorisation-&gt;doitRedirigerRoutePublique('logout'); // false</code></pre>
+
+<h1 id="langue">16. Langue et i18n</h1>
+<ul>
+  <li>Dictionnaire : <code>App\AppLanguage::TRADUCTIONS</code>, entrées FR et EN
+    (une 3e langue optionnelle pour l’espagnol).</li>
+  <li>Langues acceptées : <code>AppLanguage::LANGUES = ['fr', 'en', 'us', 'es']</code>.
+    <code>es</code> retombe sur le français si la 3e entrée est absente.</li>
+  <li><code>Language::langueCourante()</code> lit la clé de session
+    <code>lang</code> (anciennes clés <code>laLang</code> encore lues pendant la
+    transition) et normalise toute valeur invalide vers <code>fr</code>.</li>
+  <li><code>laLang('clé')</code> ou <code>laLang('clé', null, $valeur)</code>
+    remplace <code>%s</code> et échappe les paramètres pour le HTML.</li>
+  <li>Sélecteurs : <code>/accueil/langue/fr|en</code> et
+    <code>/login/langue/fr|en</code>.</li>
+  <li>Textes traduits : navigation, connexion, validation, alertes, flashs,
+    erreurs HTTP 419/429, pagination, PDF, formulaires.</li>
+</ul>
+
+<h2>Ajouter une clé</h2>
+<pre><code>// app/AppLanguage.php — dans TRADUCTIONS
+'mon_texte' =&gt; ['Mon texte en français', 'My English text'],
+'mon_message_param' =&gt; ['Valeur reçue : %s', 'Received value: %s'],
+
+// Utilisation
+&lt;?= escape(laLang('mon_texte')); ?&gt;
+&lt;?= escape(laLang('mon_message_param', null, $valeur)); ?&gt;</code></pre>
+<p>Le test <code>AppLanguageTest</code> vérifie que chaque clé a des traductions
+non vides ; ajoutez toujours la paire FR/EN.</p>
+
+<h1 id="erreurs">17. Erreurs HTTP</h1>
+<p><code>App\Extras\Http\ErreurPage::pour($type, $contexte)</code> renvoie
+<code>statut</code>, <code>titre</code>, <code>message</code>,
+<code>details</code> et <code>debug</code>.</p>
+<table>
+  <thead><tr><th>Type</th><th>Statut</th><th>Usage</th></tr></thead>
+  <tbody>
+    <tr><td><code>controleur</code>, <code>methode</code>, <code>404</code></td><td>404</td><td>Contrôleur ou méthode introuvable.</td></tr>
+    <tr><td><code>vue</code>, <code>500</code></td><td>500</td><td>Vue introuvable ou erreur interne.</td></tr>
+    <tr><td><code>405</code></td><td>405</td><td>Verbe HTTP non autorisé.</td></tr>
+    <tr><td><code>extension</code></td><td>415</td><td>Extension d’URL refusée.</td></tr>
+    <tr><td><code>403</code></td><td>403</td><td>Accès refusé.</td></tr>
+  </tbody>
+</table>
+<p>Les gabarits de <code>app/Views/erreurs/</code> utilisent
+<code>ErreurPage</code>. En production (<code>APP_DEBUG=false</code> et
+<code>APP_ENV</code> différent de <code>development</code>), le message reste
+neutre et aucun détail technique n’est affiché. Les segments d’URL ne sont
+jamais réaffichés sans échappement.</p>
+<pre><code>$description = \App\Extras\Http\ErreurPage::pour('404');
+// ['statut' =&gt; 404, 'titre' =&gt; 'Page introuvable', 'message' =&gt; ..., 'details' =&gt; null, 'debug' =&gt; false]</code></pre>
+
+<h1 id="services">18. Services transverses</h1>
+<table>
+  <thead><tr><th>Contrat</th><th>Implémentation par défaut</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>Services\TranslatorInterface</code></td><td><code>Perso\Language</code></td><td>Traduction <code>laLang()</code>.</td></tr>
+    <tr><td><code>Cache\CacheInterface</code></td><td><code>Perso\CachePerso</code></td><td>Cache fichier/tags/TTL, mémoïsation requête.</td></tr>
+    <tr><td><code>Auth\AuthInterface</code></td><td><code>Extras\Auth\AuthService</code></td><td>Authentification neutre.</td></tr>
+    <tr><td><code>Auth\UserProviderInterface</code></td><td><code>Models\UsersModels</code></td><td>Recherche d’utilisateur et champs de session.</td></tr>
+    <tr><td><code>Logging\LoggerInterface</code></td><td><code>Extras\Logging\LogsPersoLogger</code></td><td>Journal applicatif (adaptateur <code>LogsPerso</code>).</td></tr>
+    <tr><td><code>Storage\StorageInterface</code></td><td><code>Extras\Storage\LocalStorage</code></td><td>Fichiers par clé relative, anti-traversée.</td></tr>
+    <tr><td><code>Database\DatabaseInterface</code></td><td><code>Extras\Database\PdoDatabase</code></td><td>Requêtes préparées PDO.</td></tr>
+    <tr><td><code>Http\RateLimiterInterface</code></td><td><code>Extras\Http\FileRateLimiter</code></td><td>Compteur de throttle verrouillé.</td></tr>
+    <tr><td><code>Http\MiddlewareInterface</code></td><td>Middlewares <code>app/Perso/Http</code></td><td>Pipeline HTTP.</td></tr>
+    <tr><td><code>Http\RouteContextInterface</code></td><td><code>Controllers\BaseControllers</code></td><td>Contexte de routage pour les middlewares.</td></tr>
+  </tbody>
+</table>
+
+<h2>Utiliser le conteneur</h2>
+<pre><code>use App\Extras\Cache\CacheInterface;
+use App\Extras\Database\DatabaseInterface;
+use App\Extras\Logging\LoggerInterface;
+use App\Extras\Services\Conteneur;
+use App\Extras\Services\TranslatorInterface;
+use App\Extras\Storage\StorageInterface;
+
+$langue = service(TranslatorInterface::class);
+$cache = service(CacheInterface::class);
+$stockage = service(StorageInterface::class);
+$db = service(DatabaseInterface::class);
+$journal = service(LoggerInterface::class);
+
+$stockage-&gt;ecrire('documents/note.txt', 'Bonjour');
+$contenu = $stockage-&gt;lire('documents/note.txt');
+$cache-&gt;remember('articles.publies', static function () use ($db): array {
+    return $db-&gt;requete('SELECT id, titre FROM articles WHERE statut = ?', ['publie']);
+}, ['articles'], 300);
+$journal-&gt;info('Traitement terminé', ['id' =&gt; 42]);
+
+// Remplacer un service (tests ou application)
+Conteneur::definir(StorageInterface::class, new \App\Extras\Storage\LocalStorage(WRITABLE_PATH . 'documents/'));
+Conteneur::lier(StorageInterface::class, MonStockage::class);
+Conteneur::reinitialiser(); // isole les tests</code></pre>
+
+<h2>Services fournis</h2>
+<ul>
+  <li><code>Extras\Services\Echappeur</code> : <code>escape()</code>,
+    <code>secure()</code>, <code>sure()</code>, <code>echappe()</code>.</li>
+  <li><code>Extras\Services\Formatteur</code> : <code>formatMil()</code>,
+    <code>montant()</code>, <code>montantDevise()</code>,
+    <code>argent()</code>, <code>dateDuJour()</code>,
+    <code>nombreEnLettres()</code>, <code>moisCourant()</code>.</li>
+  <li><code>Extras\Services\Periode</code> : <code>courante()</code>,
+    <code>scolaire()</code>, <code>objet()</code>, <code>indice()</code>.</li>
+  <li><code>Extras\Cache\CacheRedis</code>, <code>RedisClient</code> : cache
+    Redis en PHP pur avec repli fichier.</li>
+  <li><code>Extras\Security\CryptageAes</code> : chiffrement AES-256-GCM et
+    rotation de clés.</li>
+  <li><code>Extras\Http\ErreurPage</code>, <code>FileRateLimiter</code>,
+    <code>RouteContextInterface</code>.</li>
+</ul>
+
+<h1 id="migrations">19. Migrations et seeders</h1>
+
+<h2>Groupes de migrations</h2>
+<table>
+  <thead><tr><th>Groupe</th><th>Dossier</th><th>Namespace</th><th>Contenu</th></tr></thead>
+  <tbody>
+    <tr><td>Cœur</td><td><code>app/Perso/Database/Migrations/data/</code></td><td><code>App\Perso\Database\Migrations</code></td><td><code>CreateUsersTable</code>, <code>CreateConnexionsTable</code>, <code>AddUsersPreferences</code>.</td></tr>
+    <tr><td>Application</td><td><code>app/Database/Migrations/</code></td><td><code>App\Database\Migrations</code></td><td>Vos migrations (vide par défaut).</td></tr>
+    <tr><td>Exemples</td><td><code>examples/application-metier/Migrations/</code></td><td><code>App\Database\Migrations</code></td><td>54 migrations métier hors framework.</td></tr>
+  </tbody>
+</table>
+
+<h2>Écrire une migration</h2>
+<pre><code>&lt;?php
+declare(strict_types=1);
+
+namespace App\Database\Migrations;
+
+use App\Perso\Database\Migrations\Migration;
+
+class CreateTachesTable extends Migration
+{
+    public function up(): void
+    {
+        $this-&gt;forge-&gt;createTable('taches', [
+            'id' =&gt; $this-&gt;integer(true),
+            'titre' =&gt; $this-&gt;varchar(180) . ' NOT NULL',
+            'statut' =&gt; $this-&gt;varchar(20) . " NOT NULL DEFAULT 'active'",
+            'created_at' =&gt; $this-&gt;timestamp(),
+        ], ['id']);
+    }
+
+    public function down(): void
+    {
+        $this-&gt;forge-&gt;dropTable('taches');
+    }
+}</code></pre>
+<p>Helpers de type de <code>Migration</code> : <code>integer()</code>,
+<code>varchar()</code>, <code>text()</code>, <code>boolean()</code>,
+<code>decimal()</code>, <code>date()</code>, <code>datetime()</code>,
+<code>timestamp()</code>, <code>json()</code>, <code>foreignId()</code>.
+<code>Forge</code> fournit <code>createTable()</code>, <code>dropTable()</code>,
+<code>renameTable()</code>, <code>addColumn()</code>,
+<code>dropColumn()</code>, <code>addKey()</code>,
+<code>addUniqueKey()</code>, <code>addForeignKey()</code>,
+<code>dropForeignKey()</code>, <code>tableExists()</code>,
+<code>columnExists()</code>, <code>getColumns()</code>,
+<code>truncateTable()</code>, <code>query()</code>.</p>
+<div class="note">Les migrations s’exécutent par ordre alphabétique.
+<code>AddUsersPreferences</code> ne fait rien si <code>users</code> n’existe
+pas encore ; <code>CreateUsersTable</code> crée ensuite la table avec
+<code>menu_reduit</code>. Aucun mot de passe de compte ne doit être codé en
+dur : utilisez <code>$this-&gt;valeurEnvRequise('SEED_PROGRAMMEUR_PASSWORD')</code>.</div>
+
+<h2>Seeders</h2>
+<pre><code>php mabika create seeder:ArticlesSeeder
+# app/Perso/Database/Seeds/data/ArticlesSeeder.php (namespace App\Perso\Database\Seeds)</code></pre>
+<p>Les seeders sont exécutés par <code>php mabika seed</code> ou
+<code>php mabika seed:Nom</code>. Ils disposent de <code>$this-&gt;faker</code>
+(<code>App\Perso\FakerPerso</code>), générateur autonome sans dépendance
+Composer : <code>$this-&gt;faker-&gt;name()</code>,
+<code>$this-&gt;faker-&gt;unique()-&gt;safeEmail()</code>,
+<code>new FakerPerso('en_US', 42)</code> pour un seed reproductible.</p>
+<p><code>unique()</code> s'applique à tous les générateurs aléatoires publics :
+<code>name</code>, <code>firstName</code>, <code>lastName</code>,
+<code>userName</code>, <code>safeEmail</code>, <code>freeEmail</code>,
+<code>companyEmail</code>, <code>email</code>, <code>phoneNumber</code>,
+<code>address</code>, <code>streetAddress</code>, <code>city</code>,
+<code>postcode</code>, <code>country</code>, <code>company</code>,
+<code>jobTitle</code>, <code>word</code>, <code>words</code>,
+<code>sentence</code>, <code>text</code>, <code>paragraph</code>,
+<code>paragraphs</code>, <code>boolean</code>, <code>numerify</code>,
+<code>lexify</code>, <code>bothify</code>, <code>slug</code>,
+<code>randomDigit</code>, <code>randomDigitNotNull</code>,
+<code>numberBetween</code>, <code>randomFloat</code>, <code>unixTime</code>,
+<code>date</code>, <code>dateTimeBetween</code>, <code>randomElement</code>,
+<code>randomElements</code>, <code>shuffle</code>, <code>uuid</code>,
+<code>password</code>, <code>ipv4</code>, <code>localIpv4</code>,
+<code>macAddress</code>, <code>domainName</code> et <code>url</code>.
+Il s'applique à la prochaine valeur puis se désactive. Les méthodes non
+aléatoires (<code>asciify()</code>, <code>locale()</code>) ou un appel invalide
+annulent l'état unique en attente.</p>
+
+<h1 id="cli">20. CLI mabika</h1>
+<table>
+  <thead><tr><th>Commande</th><th>Effet</th></tr></thead>
+  <tbody>
+    <tr><td><code>php mabika init</code></td><td>Prépare les dossiers d’un projet vierge (<code>app/Database/Migrations</code>, <code>writable/*</code>), sans table métier.</td></tr>
+    <tr><td><code>php mabika migrate</code></td><td>Migrations du cœur.</td></tr>
+    <tr><td><code>php mabika app</code> (alias <code>particulier</code>, <code>run</code>)</td><td>Migrations de l’application.</td></tr>
+    <tr><td><code>php mabika all</code></td><td>Toutes les migrations (cœur + application).</td></tr>
+    <tr><td><code>php mabika status</code></td><td>État des migrations cœur et application.</td></tr>
+    <tr><td><code>php mabika rollback [batch]</code></td><td>Annule le dernier batch du cœur (ou N).</td></tr>
+    <tr><td><code>php mabika rollbackapp [batch]</code></td><td>Annule les migrations de l’application.</td></tr>
+    <tr><td><code>php mabika fresh</code>, <code>freshplus</code>, <code>freshall</code></td><td>Recrée les schémas (cœur, application, tout).</td></tr>
+    <tr><td><code>php mabika seed</code>, <code>seed:Nom</code></td><td>Exécute les seeders.</td></tr>
+    <tr><td><code>php mabika create migration|seeder|controller|model|view|all:Nom</code></td><td>Génère un fichier ou un trio contrôleur + modèle + vue.</td></tr>
+    <tr><td><code>php mabika logs</code>, <code>logs:show [canal] [n]</code>, <code>logs:tail [canal] [n]</code>, <code>logs:clear canal</code>, <code>logs:prune [jours]</code></td><td>Journaux <code>LogsPerso</code>.</td></tr>
+    <tr><td><code>php mabika db:backup [dest]</code> (alias <code>db</code>)</td><td>Sauvegarde SQLite par <code>VACUUM INTO</code>.</td></tr>
+    <tr><td><code>php mabika slugs:convert [--apply]</code></td><td>Outil applicatif <code>app/Database/Tools/SlugsCli.php</code> (slugs).</td></tr>
+    <tr><td><code>php mabika help</code></td><td>Aide complète et alias.</td></tr>
+  </tbody>
+</table>
+<p>Alias : <code>m</code>, <code>mp</code>, <code>all</code>, <code>rb</code>,
+<code>rbp</code>, <code>f</code>, <code>fp</code>, <code>fa</code>,
+<code>st</code>, <code>s</code>, <code>c</code>, <code>l</code>,
+<code>l:show</code>, <code>l:tail</code>, <code>lt</code>,
+<code>l:clear</code>, <code>l:prune</code>, <code>db</code>. Complétion shell
+dans <code>completions/</code>.</p>
+
+<h1 id="cache-logs-performance">21. Cache, logs, performance</h1>
+
+<h2>CachePerso / CacheInterface</h2>
+<pre><code>use App\Extras\Cache\CacheInterface;
+
+$cache = service(CacheInterface::class);
+
+$cache-&gt;set('cle', ['a' =&gt; 1], ['articles'], 300); // tags + TTL en secondes
+$valeur = $cache-&gt;get('cle', null);
+$cache-&gt;delete('cle');
+$cache-&gt;invalidateTags(['articles']);
+$cache-&gt;clearAll();
+
+// remember : calcule la valeur si le cache est vide
+$stats = $cache-&gt;remember('stats.articles', static function (): array {
+    return ['total' =&gt; 12];
+}, ['articles'], 600);
+
+// Helper global
+$cache = cache(); // CachePerso pour l'utilisateur courant
+$cache-&gt;garbageCollector(); // purge les fichiers expirés</code></pre>
+<p><code>CacheRedis</code> étend <code>CachePerso</code> et utilise Redis si
+<code>CACHE_DRIVER=redis</code> et que la connexion réussit ; sinon repli
+fichier automatique. Le constructeur de <code>CachePerso</code> mémoïse les
+lectures dans la requête courante.</p>
+
+<h2>LogsPerso et LoggerInterface</h2>
+<pre><code>use App\Extras\Logging\LoggerInterface;
+
+$journal = service(LoggerInterface::class);
+$journal-&gt;info('Article créé', ['id' =&gt; 42]);
+$journal-&gt;warning('Stock faible', ['id' =&gt; 7]);
+$journal-&gt;error('Échec sauvegarde', ['code' =&gt; 500]);
+
+// Façade globale
+logs('application')-&gt;info('Action enregistrée', ['id' =&gt; 42]);
+
+// CLI
+// php mabika logs:tail application 50
+// php mabika logs:show application 50
+// php mabika logs:prune 30</code></pre>
+<p>Fichiers : <code>writable/logs/{canal}-{date}.log</code>. Les canaux et
+niveaux (<code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code>,
+<code>ERROR</code>) sont configurables.</p>
+
+<h2>Performance</h2>
+<ul>
+  <li>Traducteur partagé par <code>service(TranslatorInterface::class)</code> :
+    une instance par requête au lieu d’un <code>new Language()</code> par message.</li>
+  <li><code>MyQueryPerso3</code> : logger paresseux, cache de statements
+    préparés par connexion, <code>countOptimise()</code> pour la pagination
+    (supprime ORDER BY, LIMIT et tri aléatoire du comptage).</li>
+  <li><code>CachePerso</code> : mémoïsation en mémoire pendant la requête et
+    index partagé entre instances.</li>
+  <li><code>Conteneur</code> : instances uniques et fabriques paresseuses.</li>
+  <li>Profilage : barre de debug en développement (<code>APP_DEBUG=true</code>)
+    et compteur <code>$GLOBALS['nb_requetes_sql']</code>.</li>
+</ul>
+
+<h1 id="securite">22. Sécurité</h1>
+<ul>
+  <li><strong>CSRF</strong> : jeton dans chaque formulaire mutant ; champ
+    <code>le__csrf</code> ou en-tête <code>X-CSRF-Token</code> pour AJAX/htmx.
+    <code>AppConfigurations::CSRF_EXEMPTIONS</code> reste vide.</li>
+  <li><strong>Échappement</strong> : <code>escape()</code> /
+    <code>secure()</code> pour toute sortie HTML, <code>htmlspecialchars()</code>
+    dans les vues.</li>
+  <li><strong>SQL</strong> : requêtes préparées via <code>MyQueryPerso3</code> ;
+    identifiants validés par <code>Identifier</code> ; aucune interpolation de
+    valeur utilisateur ; <code>whereRaw()</code>/<code>opere()</code> avec
+    paramètres liés.</li>
+  <li><strong>Mots de passe</strong> : <code>password_hash()</code> /
+    <code>password_verify()</code> ; aucun mot de passe en clair dans le code
+    ou les migrations (variable <code>SEED_*_PASSWORD</code>).</li>
+  <li><strong>Session</strong> : cookies <code>HttpOnly</code>,
+    <code>SameSite=Strict</code>, régénération à la connexion, jetons comparés
+    avec <code>hash_equals()</code>.</li>
+  <li><strong>Throttle</strong> : routes d’authentification limitées
+    (<code>THROTTLE_MAX</code> / <code>THROTTLE_FENETRE</code>) ; stockage
+    fichier verrouillé ou injectable.</li>
+  <li><strong>En-têtes</strong> : <code>SecurityHeadersMiddleware</code> (CSP en
+    production), <code>CacheHeadersMiddleware</code>.</li>
+  <li><strong>Erreurs</strong> : messages neutres en production
+    (<code>ErreurPage</code>, <code>APP_DEBUG=false</code>).</li>
+  <li><strong>Chiffrement</strong> : <code>DB_CRYPT_KEY</code> obligatoire en
+    production ; colonnes chiffrées AES-256-GCM ; rotation via
+    <code>DB_CRYPT_KEY_OLD</code>.</li>
+  <li><strong>Proxies</strong> : <code>TRUSTED_PROXIES</code> vide par défaut ;
+    <code>X-Forwarded-For</code> n’est lu que depuis un proxy déclaré.</li>
+  <li><strong>Uploads</strong> : stockage par clé relative via
+    <code>LocalStorage</code> (refus des chemins <code>..</code> et des chemins
+    absolus).</li>
+</ul>
+<p>Checklist de déploiement détaillée dans <code>SECURITY.md</code>.</p>
+
+<h1 id="tests-qualite">23. Tests et qualité</h1>
+<pre><code>php tools/lint.php                              # syntaxe OK (205 fichiers PHP)
+php vendor/bin/phpstan analyse --no-progress    # niveau 8, 0 erreur
+php vendor/bin/phpunit --no-coverage            # 534 tests, 3 101 assertions
+php mabika status                               # état des migrations
+composer check                                  # lint + analyse + tests</code></pre>
+<ul>
+  <li><strong>PHPStan</strong> : niveau 8 sur tout <code>app/</code> et
+    <code>tools/lint.php</code>, cible PHP 8.2, <strong>sans baseline</strong> :
+    zéro erreur exigée.</li>
+  <li><strong>Tests clés</strong> : <code>GeneriqueTest</code>,
+    <code>GeneriqueEtenduTest</code>, <code>AuthServiceTest</code>,
+    <code>AuthorizationServiceTest</code>,
+    <code>QueryBuilderDialectesTest</code>, <code>MyQueryPerso3Test</code>,
+    <code>FormValidationResultTest</code>,
+    <code>MiddlewareReponseTamponTest</code>, <code>HttpIntegrationTest</code>,
+    <code>PsrCompatibiliteTest</code>, <code>ContexteExecutionTest</code>,
+    <code>PerformanceTest</code>,
+    <code>PaginationVueTest</code>, <code>I18nEtLangueTest</code>,
+    <code>MigrationsCoeurTest</code>, <code>ServicesTransversesTest</code>,
+    <code>DocumentationTest</code>, <code>DocumentationHtmlTest</code>.</li>
+  <li><strong>Couverture</strong> : la CI produit un rapport Clover avec PCOV et
+    exécute <code>tools/coverage-threshold.php build/coverage/clover.xml 40</code>.
+    Le seuil de 40 % de lignes est réglable dans la CI ou avec
+    <code>COVERAGE_MIN</code>.</li>
+  <li><strong>CI</strong> : <code>.github/workflows/ci.yml</code> —
+    <code>composer validate</code>, <code>composer lint</code>,
+    <code>composer analyse</code>, PHPUnit avec couverture et contrôle du seuil
+    sur PHP 8.2, 8.3, 8.4, 8.5 et 8.6.</li>
+</ul>
+<div class="tip">Ajoutez un test pour chaque nouveau composant dans
+<code>tests/</code>. Pour les tests de middleware, utilisez
+<code>ReponsePerso::preparerHtml/Json/Texte</code> et <code>envoyer()</code> :
+aucune sortie parasite.</div>
+
+<h1 id="assets">24. Assets et CSS</h1>
+<table>
+  <thead><tr><th>Chemin</th><th>État</th></tr></thead>
+  <tbody>
+    <tr><td><code>public/assets/css/theme.css</code></td><td><strong>Seul CSS présent</strong> (zone personnalisable).</td></tr>
+    <tr><td><code>public/assets/js/htmx.min.js</code>, <code>htmx-ext-response-targets.min.js</code></td><td>Scripts htmx présents.</td></tr>
+    <tr><td><code>public/assets/images/favicon.png</code>, <code>images/avatars/*.png</code></td><td>Favicon et avatars.</td></tr>
+    <tr><td><code>vendors/</code>, <code>src/plugins/</code>, <code>src/scripts/</code></td><td><strong>Absents</strong> : pas de Bootstrap, jQuery ni Font Awesome.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><code>includes/header.php</code>, <code>login/mbolo_vue.php</code> et
+    <code>template_erreur.php</code> ne lient que des fichiers existants, avec
+    garde <code>is_file()</code> ; style de repli intégré si le thème complet
+    est absent.</li>
+  <li>Ne réintroduisez pas de lien vers <code>vendors/styles/*</code> ou
+    <code>src/scripts/jquery.min.js</code> sans ajouter les fichiers
+    correspondants.</li>
+  <li><code>public/index.php</code> sert les fichiers statiques existants en
+    <code>php -S</code> et répond 404 pour un asset absent.</li>
+  <li>Pour un nouvel asset CSS, ajoutez-le dans <code>public/assets/css/</code>
+    (zone personnalisable) et mettez à jour la section Assets de
+    <code>AGENTS.md</code> si la règle « seul theme.css » change.</li>
+</ul>
+
+<h1 id="documentation-adr">25. Documentation et ADR</h1>
+<table>
+  <thead><tr><th>Fichier</th><th>Contenu</th></tr></thead>
+  <tbody>
+    <tr><td><code>mabdjulu.html</code></td><td>Ce guide complet (imprimable, thème clair/sombre).</td></tr>
+    <tr><td><code>docs/DEMARRAGE.md</code></td><td>Guide de démarrage rapide, structure, commandes.</td></tr>
+    <tr><td><code>docs/ARCHITECTURE.md</code></td><td>Couches, cycle de requête, services transverses, performance.</td></tr>
+    <tr><td><code>docs/ADR.md</code></td><td>Décisions : migrations hors CORE, AuthService, contrats, réponses tamponnées, grammaires SQL, pagination par vue, autorisation, couverture, <code>mabika init</code>, PHPStan sans baseline, ponts PSR, mode worker.</td></tr>
+    <tr><td><code>examples/application-metier/README.md</code></td><td>Comment réutiliser les 54 migrations métier d’exemple.</td></tr>
+    <tr><td><code>SECURITY.md</code></td><td>Signalement de vulnérabilité et checklist de déploiement.</td></tr>
+    <tr><td><code>CHANGELOG.md</code></td><td>Historique des versions et des changements.</td></tr>
+  </tbody>
+</table>
+<p>La documentation est testée par <code>DocumentationTest</code> (liens locaux
+des guides) et <code>DocumentationHtmlTest</code> (ancres du sommaire, liens
+internes, sections et commandes clés).</p>
+
+<h1 id="regles">26. Règles projet (AGENTS.md)</h1>
+<ul>
+  <li><strong>CSRF obligatoire</strong> sur tous les formulaires et appels
+    mutants ; jamais d’exemption sans validation.</li>
+  <li><strong>Query Builder d’abord</strong> : <code>MyQueryPerso3</code> ;
+    SQL brut uniquement avec <code>sqlLibre()</code>/<code>opere()</code> et
+    paramètres liés ; pas d’autre ORM ni builder.</li>
+  <li><strong>Segments d’URL</strong> : pas de table de routes explicite ;
+    filtres en segments (<code>/articles/q/foo/page/2</code>).</li>
+  <li><strong>CORE protégé</strong> : <code>app/Perso/**</code> ne se modifie
+    pas sans nécessité explicite validée ; l’exception documentée est
+    <code>AddUsersPreferences.php</code>. Les fichiers initiaux hors zones
+    personnalisables sont protégés.</li>
+  <li><strong>Nouveaux fichiers</strong> : contrôleurs dans
+    <code>app/Controllers/</code>, modèles dans <code>app/Models/</code>, vues
+    dans <code>app/Views/</code>, classes transverses dans
+    <code>app/Extras/</code>, tests dans <code>tests/</code>, assets dans
+    <code>public/assets/</code>.</li>
+  <li><strong>Deux étages</strong> : logique dans <code>app/Extras/</code>,
+    façade globale mince <code>app/Perso/Communs.php</code> et
+    <code>app/Common.php</code>.</li>
+  <li><strong>Assets</strong> : uniquement des fichiers présents ;
+    <code>css/theme.css</code> est le seul CSS livré.</li>
+  <li><strong>Langue</strong> : tout texte affiché passe par
+    <code>laLang('clé')</code> avec une entrée FR et EN.</li>
+  <li><strong>Erreurs</strong> : messages neutres en production via
+    <code>ErreurPage</code> ; ne jamais réafficher un segment d’URL sans
+    échappement.</li>
+  <li><strong>Vérifications avant de terminer</strong> : lint, PHPStan, PHPUnit
+    et <code>php mabika status</code> doivent réussir.</li>
+  <li><strong>APP_URL</strong> doit correspondre à l’adresse ouverte.</li>
+</ul>
+<p>Le détail complet et les exceptions sont dans <code>AGENTS.md</code>.</p>
+
+<h1 id="depannage">27. Dépannage</h1>
+<table>
+  <thead><tr><th>Symptôme</th><th>Cause et solution</th></tr></thead>
+  <tbody>
+    <tr><td>Session perdue entre deux pages</td><td><code>APP_URL</code> ne correspond pas à l’adresse ouverte ; mettre <code>http://127.0.0.1:8000</code>.</td></tr>
+    <tr><td>CSS/JS en 404 ou 415 en <code>php -S</code></td><td>Le fichier n’existe pas dans <code>public/assets/</code> ; seul <code>css/theme.css</code> est livré. Vérifier les liens et les gardes <code>is_file()</code>.</td></tr>
+    <tr><td>Page sans habillage complet</td><td>Le thème <code>vendors/styles</code> est absent ; le style de repli de <code>header.php</code> s’applique. C’est normal dans ce dépôt.</td></tr>
+    <tr><td>Icônes absentes</td><td>Font Awesome n’est plus installé ; utiliser du texte ou ajouter la police dans les assets.</td></tr>
+    <tr><td><code>php mabika migrate</code> sur base vide</td><td><code>AddUsersPreferences</code> ignore une base sans table <code>users</code> ; <code>CreateUsersTable</code> crée ensuite la table et <code>menu_reduit</code>.</td></tr>
+    <tr><td><code>php mabika migrate</code> échoue sur mot de passe manquant</td><td>Définir <code>SEED_PROGRAMMEUR_PASSWORD</code> dans <code>.env</code>.</td></tr>
+    <tr><td><code>php mabika app</code> ne fait rien</td><td>Le dossier <code>app/Database/Migrations/</code> est vide : c’est normal pour un projet vierge. Créez une migration avec <code>php mabika create migration:Nom</code> ou copiez celles de <code>examples/application-metier/Migrations/</code>.</td></tr>
+    <tr><td>Erreur 419 sur un formulaire</td><td>Jeton CSRF absent ou expiré ; ajouter <code>le__csrf</code> avec <code>session()-&gt;csrfToken()</code> ou utiliser <code>form()-&gt;ajoutForm()</code> pour les formulaires POST.</td></tr>
+    <tr><td>Erreur 429 au login</td><td>Limite de débit atteinte (<code>THROTTLE_MAX</code> / <code>THROTTLE_FENETRE</code>) ou blocage après échecs ; attendre la fenêtre ou ajuster la configuration.</td></tr>
+    <tr><td>Erreur 405 sur une action</td><td>Le verbe HTTP n’est pas autorisé : vérifier <code>VERBES_ACTIONS</code> et <code>VERBES_DEFAUT_MUTANTS</code>.</td></tr>
+    <tr><td>Erreur 415 sur une URL</td><td>Extension non autorisée (<code>EXTENSIONS_AUTORISEES</code>) ou route avec extérieur ; retirer l’extension ou l’ajouter à la liste.</td></tr>
+    <tr><td>Boucle ou page 415 vide</td><td>Corrigé : <code>template_erreur.php</code> n’instancie plus le routeur.</td></tr>
+    <tr><td>Vue introuvable (500)</td><td>Vérifier le chemin <code>app/Views/dossier/nom_vue.php</code> ou <code>nom.php</code> et le nom passé à <code>views()</code>/<code>viewsAll()</code>.</td></tr>
+    <tr><td>PHPStan échoue</td><td>Aucune baseline en 1.0 : corriger l’erreur signalée (typage, docblock, retour) ou justifier une dérogation locale en revue.</td></tr>
+    <tr><td>Couverture CI sous le seuil</td><td>Ajouter des tests ciblés ou ajuster progressivement le seuil dans <code>.github/workflows/ci.yml</code> / <code>COVERAGE_MIN</code>.</td></tr>
+    <tr><td>Base SQLite introuvable</td><td>Lancer <code>php mabika init</code> et <code>php mabika migrate</code> ; vérifier <code>SQLITE_PRIVATE_PATH</code> et les droits sur <code>writable/</code>.</td></tr>
+    <tr><td>Composer introuvable sous Git Bash Windows</td><td>Utiliser <code>php composer.phar</code> si <code>composer</code> n’est pas dans le PATH.</td></tr>
+    <tr><td>Document HTML/Pdf ouverte ?</td><td><code>mabdjulu.html</code> est autonome (aucun asset externe) ; le PDF peut être régénéré à partir du HTML avec un outil d’impression.</td></tr>
+  </tbody>
+</table>
+
+<h1 id="aide-memoire">28. Aide-mémoire</h1>
+
+<h2>Commandes</h2>
+<pre><code>php mabika init / migrate / app / all / status / rollback / rollbackapp
+php mabika create all:Articles / migration:Nom / controller:Nom / model:Nom / view:Nom
+php mabika seed / seed:Nom / logs / db:backup
+composer serve / test / lint / analyse / check
+php tools/lint.php
+php vendor/bin/phpstan analyse --no-progress
+php vendor/bin/phpunit --no-coverage
+php tools/coverage-threshold.php build/coverage/clover.xml 40</code></pre>
+
+<h2>Helpers globaux</h2>
+<table>
+  <thead><tr><th>Helper</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>service(Classe::class)</code></td><td>Instance unique du conteneur.</td></tr>
+    <tr><td><code>laLang('clé')</code></td><td>Traduction FR/EN.</td></tr>
+    <tr><td><code>escape($v)</code>, <code>secure($v)</code>, <code>sure($v)</code></td><td>Échappement HTML/nettoyage.</td></tr>
+    <tr><td><code>routeur()</code>, <code>base_url()</code>, <code>url()</code>, <code>href()</code>, <code>redirect()</code></td><td>Routage et liens.</td></tr>
+    <tr><td><code>requete()</code>, <code>reponse()</code>, <code>post()</code>, <code>$this-&gt;input()</code></td><td>HTTP et entrées.</td></tr>
+    <tr><td><code>session()</code>, <code>setSess()</code>, <code>getSess()</code>, <code>arraySess()</code></td><td>Session.</td></tr>
+    <tr><td><code>setFlash()</code>, <code>getFlash()</code>, <code>hasFlash()</code>, <code>succesFlash()</code>, <code>erreurFlash()</code></td><td>Flashs.</td></tr>
+    <tr><td><code>vue()</code>, <code>views()</code>, <code>viewsAll()</code>, <code>includes()</code></td><td>Rendu des vues.</td></tr>
+    <tr><td><code>form()</code>, <code>valid()</code></td><td>Formulaire et validation.</td></tr>
+    <tr><td><code>estConnecte()</code>, <code>estAdmin()</code>, <code>role()</code>, <code>peut()</code>, <code>exigerRole()</code></td><td>Authentification et permissions.</td></tr>
+    <tr><td><code>formatMil()</code>, <code>montant()</code>, <code>montantDevise()</code>, <code>argent()</code>, <code>dateDuJour()</code></td><td>Formatage (façade <code>Formatteur</code>).</td></tr>
+    <tr><td><code>logs('canal')</code>, <code>cache()</code>, <code>debug()</code>, <code>preuve()</code></td><td>Journaux, cache, debug.</td></tr>
+  </tbody>
+</table>
+
+<h2>Déroulé minimal d’une nouvelle fonctionnalité</h2>
+<ol>
+  <li>Créer la migration dans <code>app/Database/Migrations</code> et lancer
+    <code>php mabika app</code>.</li>
+  <li>Créer le modèle dans <code>app/Models</code> avec <code>MyQueryPerso3</code>.</li>
+  <li>Créer le contrôleur dans <code>app/Controllers</code> (étendre
+    <code>BaseControllers</code>, déclarer <code>actions()</code>, vérifier les
+    rôles).</li>
+  <li>Créer les vues dans <code>app/Views</code> et échapper toutes les sorties.</li>
+  <li>Ajouter les textes FR/EN dans <code>AppLanguage</code>.</li>
+  <li>Déclarer les verbes dans <code>AppConfigurations::VERBES_ACTIONS</code> ;
+    mettre à jour <code>ACCES_NON_ADMIN</code> si nécessaire.</li>
+  <li>Ajouter les tests dans <code>tests/</code> et lancer
+    <code>composer check</code> + <code>php mabika status</code>.</li>
+</ol>
+
+<p class="meta">Document généré le 21/12/2026 — MabDJULU, licence MIT. Voir aussi
+<code>docs/DEMARRAGE.md</code>, <code>docs/ARCHITECTURE.md</code> et
+<code>docs/ADR.md</code>.</p>
+
+</main>
+</div>
+</body>
+</html>

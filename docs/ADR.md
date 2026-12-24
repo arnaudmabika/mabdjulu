@@ -1,0 +1,117 @@
+# Décisions d'architecture (ADR)
+
+## ADR-001 — Framework générique, migrations métier hors CORE
+
+- **Contexte** : le dépôt contenait des migrations et des noms de colonnes
+  propres à une application de gestion (comptabilité, GRH, etc.).
+- **Décision** : le CORE ne garde que le schéma minimal `users` et des concepts
+  génériques. Les migrations métier sont fournies à titre d'exemple dans
+  `examples/application-metier/Migrations/`.
+- **Conséquence** : `php mabika app` ne trouve aucune migration tant que
+  l'application n'a pas ajouté les siennes dans `app/Database/Migrations/`.
+
+## ADR-002 — Préférences applicatives dans `AppConfigurations`
+
+- **Contexte** : `Login` codait en dur des colonnes de profil utilisateur
+  (`categorie`, `genre`, `police`, `couleur`, `devise`, `tableau`).
+- **Décision** : `AuthService` lit un mapping déclaré dans
+  `AppConfigurations::PREFERENCES_UTILISATEUR`. Les colonnes absentes du
+  schéma sont ignorées.
+- **Compatibilité** : `menu_reduit` et `devise` restent acceptés comme concepts
+  génériques (préférence d'interface et formatage monétaire).
+
+## ADR-003 — Contrats transverses et conteneur minimal
+
+- **Contexte** : les middlewares et services référençaient directement des
+  implémentations concrètes, ce qui rendait les tests et substitutions difficiles.
+- **Décision** : introduire des interfaces (`TranslatorInterface`,
+  `CacheInterface`, `AuthInterface`, `RateLimiterInterface`) et un conteneur
+  sans réflexion, avec liaisons par défaut et Surcharge (`Conteneur::lier()`).
+- **Conséquence** : les tests peuvent injecter un faux limiteur ou un faux
+  fournisseur d'utilisateurs sans toucher au disque ou à la base.
+
+## ADR-004 — Réponses de middleware tamponnées
+
+- **Contexte** : les middlewares écrivaient directement la sortie, ce qui
+  polluait les tests et empêchait d'enrichir la réponse après coup.
+- **Décision** : `ReponsePerso` expose `preparerHtml()`, `preparerJson()`,
+  `preparerTexte()` puis `envoyer()`. `BaseControllers::run()` appelle
+  `envoyer()` à la fin du pipeline.
+- **Compatibilité** : `html()`, `json()`, `texte()` conservent leur émission
+  immédiate ; les tests historiques restent valides.
+
+## ADR-005 — Grammaires SQL par dialecte
+
+- **Contexte** : `MyQueryPerso3` produisait du SQL spécifique MySQL (`LIMIT
+  offset, count`, `ORDER BY RAND()`).
+- **Décision** : déléguer la génération à `SqlGrammar` (`MysqlGrammar`,
+  `SqliteGrammar`, `PgsqlGrammar`) via `SqlGrammarFactory`. `toSql()` garde
+  MySQL par défaut pour la compatibilité ; `toSql($driver)` cible un dialecte.
+- **Conséquence** : les requêtes restent identiques sur MySQL et deviennent
+  portables sur SQLite/PostgreSQL.
+
+## ADR-006 — Pagination thémable par vue
+
+- **Décision** : `PaginationPerso::render()` délègue le HTML à
+  `app/Views/includes/pagination.php`. `toArray()` expose les données pour un
+  rendu JSON ou un composant personnalisé.
+- **Conséquence** : les classes CSS attendues (`dataTables_paginate`,
+  `paginate_button`, `page-item`, etc.) sont conservées dans la vue.
+
+## ADR-007 — Politique d'autorisation portée par un service
+
+- **Contexte** : `AuthMiddleware` mélangeait lecture du routage et règles
+  d'accès (routes publiques, rôle admin, accès non-admin).
+- **Décision** : extraire ces règles dans `Extras\Auth\AuthorizationService`,
+  injectable dans `AuthMiddleware`. Le contexte de routage est décrit par
+  `Extras\Http\RouteContextInterface`, implémenté par `BaseControllers`.
+- **Compatibilité** : le constructeur garde `object $app` pour les appelants
+  existants (tests avec objet anonyme ou `stdClass`).
+
+## ADR-008 — Seuil de couverture en CI
+
+- **Décision** : PCOV produit un rapport Clover ;
+  `tools/coverage-threshold.php` échoue si la couverture de lignes est sous
+  40 %. Le seuil est réglable dans la CI ou par `COVERAGE_MIN`.
+
+## ADR-009 — Première commande `mabika init`
+
+- **Décision** : `php mabika init` prépare les dossiers d'un projet vierge
+  (`app/Database/Migrations`, `writable/*`), sans table ni migration métier.
+
+## ADR-010 — PHPStan sur tout `app/`, sans baseline (1.0)
+
+- **Décision** : depuis la version 1.0, PHPStan analyse tout `app/` et
+  `tools/lint.php` en niveau 8, avec `phpVersion: 80200` pour vérifier la
+  compatibilité PHP 8.2. La baseline `phpstan-baseline.neon` a été supprimée
+  après résorption des 384 erreurs historiques.
+- **Conséquence** : la CI exige zéro erreur ; aucune nouvelle baseline n'est
+  ajoutée. Toute dérogation doit être justifiée localement et revue.
+
+## ADR-011 — Ponts PSR-7/11/15/17 sans refonte du cœur
+
+- **Contexte** : le cœur HTTP interne (`RequetePerso`, `ReponsePerso`,
+  middlewares à callable `$next`, `Conteneur` statique) doit rester simple et
+  compatible avec les applications existantes.
+- **Décision** : ajouter des adaptateurs opt-in dans `app/Extras/Http/Psr/` :
+  `PontPsr7`, `PontReponsePsr7` (PSR-7/17 via `nyholm/psr7`),
+  `ConteneurPsr11` (PSR-11) et `PontMiddlewarePsr15` /
+  `PontGestionnairePsr15` (PSR-15). Le cœur n'est pas réécrit.
+- **Conséquence** : les dépendances PSR deviennent des dépendances runtime ;
+  les applications peuvent consommer des bibliothèques PSR sans adopter tout
+  un écosystème. Voir `docs/en/PSR.md`.
+
+## ADR-012 — Mode worker FrankenPHP opt-in
+
+- **Contexte** : FrankenPHP permet de garder l'application en mémoire entre
+  requêtes, mais les statics, sessions et buffers PHP persistent.
+- **Décision** : fournir `public/worker.php` en complément de
+  `public/index.php` (inchangé). Le worker réinitialise entre chaque requête
+  `ContexteExecution`, `Conteneur`, les compteurs de modèles et la barre de
+  debug, ferme la session et vide son identifiant. Les fins de requête
+  (`rediriger()`, `to()`, `location()`, erreurs 404/415) passent par
+  `terminerRequete()` / `ArretRequete` au lieu de `exit()` en mode worker.
+- **Conséquence** : le mode worker est activable sans modifier le code
+  applicatif ; les applications qui appellent directement `exit()` ou stockent
+  des données de requête dans des statiques doivent être adaptées. Voir
+  `docs/WORKER.md`.

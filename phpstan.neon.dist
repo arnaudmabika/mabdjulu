@@ -1,0 +1,10 @@
+parameters:
+    level: 8
+    phpVersion: 80200
+    paths:
+        - app
+        - tools/lint.php
+    scanFiles:
+        - app/Common.php
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: true
