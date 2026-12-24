@@ -75,11 +75,11 @@ class SQLPerso extends MyQueryPerso3
                     throw new \Exception('Extension SQLite3 indisponible : activez pdo_sqlite et sqlite3.');
                 }
 
-                $cheminBase = $urlTemp ?: \App\Extras\Config\RuntimeContext::fichierBaseTemporaire();
+                $cheminBase = $urlTemp ? '1' : \App\Extras\Config\RuntimeContext::fichierBaseTemporaire();
                 if ($cheminBase === null || $cheminBase === '') {
                     $cheminBase = dirname(__FILE__, 3) . '/writable/tmp/MABDJULU/' . \App\AppConfigurations::NOM_BASE_PRINCIPALE . '.db';
                 }
-                $pdo = new PDO('sqlite:' . $cheminBase);
+                $pdo = self::ouvrirSqlite($cheminBase);
 
                 $pdo = self::encodage($pdo);
 
@@ -103,7 +103,7 @@ class SQLPerso extends MyQueryPerso3
             $fichierTemporaire = \App\Extras\Config\RuntimeContext::fichierBaseTemporaire();
             if ($fichierTemporaire !== null && file_exists($fichierTemporaire)) {
 
-                $pdo = new PDO('sqlite:' . $fichierTemporaire);
+                $pdo = self::ouvrirSqlite($fichierTemporaire);
 
                 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
                 $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_OBJ);
@@ -151,7 +151,7 @@ class SQLPerso extends MyQueryPerso3
                 return self::$sqlite3Instances[$dbPath];
             }
 
-            $pdo = new PDO('sqlite:' . $dbPath);
+            $pdo = self::ouvrirSqlite($dbPath);
 
             $pdo = self::encodage($pdo, $dbPath);
             // preuve([$dbPath, $pdo]);
@@ -179,11 +179,43 @@ class SQLPerso extends MyQueryPerso3
         $encode = fn($data) => $sqlperso->crypter($data);
         $decode = fn($data) => $sqlperso->decrypter($data);
 
-        $pdo->sqliteCreateFunction('ENCODE', $encode, 1);
-        $pdo->sqliteCreateFunction('DECODE', $decode, 1);
-        $pdo->sqliteCreateFunction('SANS_ACCENTS', [self::class, 'sansAccents'], 1);
+        self::enregistrerFonctionSqlite($pdo, 'ENCODE', $encode, 1);
+        self::enregistrerFonctionSqlite($pdo, 'DECODE', $decode, 1);
+        self::enregistrerFonctionSqlite($pdo, 'SANS_ACCENTS', [self::class, 'sansAccents'], 1);
 
         return $pdo;
+    }
+
+    /**
+     * Ouvre une connexion SQLite.
+     *
+     * PHP 8.4+ : Pdo\Sqlite (sous-classe de PDO).
+     * PHP < 8.4 : PDO.
+     */
+    private static function ouvrirSqlite(string $chemin): PDO
+    {
+        if (PHP_VERSION_ID >= 80400 && class_exists('Pdo\\Sqlite')) {
+            $classe = 'Pdo\\Sqlite';
+            return new $classe('sqlite:' . $chemin);
+        }
+
+        return new PDO('sqlite:' . $chemin);
+    }
+
+    /**
+     * Enregistre une fonction SQL sur une connexion SQLite.
+     *
+     * PHP 8.4+ : Pdo\Sqlite::createFunction().
+     * PHP < 8.4 : PDO::sqliteCreateFunction().
+     */
+    private static function enregistrerFonctionSqlite(PDO $pdo, string $nom, callable $fonction, int $arguments = 1): void
+    {
+        if (PHP_VERSION_ID >= 80400 && method_exists($pdo, 'createFunction')) {
+            \call_user_func([$pdo, 'createFunction'], $nom, $fonction, $arguments);
+            return;
+        }
+
+        $pdo->sqliteCreateFunction($nom, $fonction, $arguments);
     }
 
     public static function mysql(string $constante = ''): PDO

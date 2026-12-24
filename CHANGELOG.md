@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Compatibilité PHP 8.6
+
+- SQLite : `SQLPerso` ouvre les bases avec `Pdo\Sqlite` et appelle
+  `Pdo\Sqlite::createFunction()` sur PHP 8.4+ ; il garde `PDO` et
+  `PDO::sqliteCreateFunction()` avant. Plus de dépréciations à l'écran.
+
 ### Authentification optionnelle
 
 - `AppConfigurations::PAGE_LOGIN` (`true` par défaut) : à `false`,
