@@ -15,6 +15,9 @@
    appelle `ReponsePerso::envoyer()` une seule fois. `AuthMiddleware` lit le
    contexte via `RouteContextInterface` (implémenté par `BaseControllers`) et
    délègue la politique d'accès à `Extras\Auth\AuthorizationService`.
+   `AuthMiddleware` n'est chargé que si `AppConfigurations::PAGE_LOGIN` vaut
+   `true` ; à `false`, `/login` affiche l'accueil et aucune session utilisateur
+   n'est exigée.
 4. **Contrôleur** : valide les entrées (`FormValidationPerso::valider()` →
    `ValidationResult`), interroge les modèles / `MyQueryPerso3`, prépare les
    données et rend une vue.
@@ -101,6 +104,7 @@ désactive ; un appel non aléatoire ou invalide annule aussi l'état en attente
 ## Configuration applicative
 
 `app/AppConfigurations.php` centralise ce qui varie d'une application à l'autre :
+- `PAGE_LOGIN` (`true` par défaut) pour activer ou couper la page de connexion ;
 - `ROLES_HIERARCHIE`, `ROLES_PERMISSIONS` (dont le rôle `programmeur`) ;
 - `PREFERENCES_UTILISATEUR` (mapping clé de session → colonne `users`) ;
 - `ITEMS_PAR_PAGE`, `DEVISE_FORMAT_DEFAUT` ;

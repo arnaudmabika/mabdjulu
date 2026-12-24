@@ -115,3 +115,17 @@
 - **Consequence**: worker mode can be enabled without changing application
   code; applications calling `exit()` directly or storing request data in
   statics must be adapted. See [WORKER.md](WORKER.md).
+
+## ADR-013 — Optional login page (`PAGE_LOGIN`)
+
+- **Context**: the framework is generic and can serve a showcase site or an
+  API without user accounts. Requiring `/login` from startup makes no sense for
+  these applications.
+- **Decision**: add `AppConfigurations::PAGE_LOGIN`, defaulting to `true`. When
+  it is `false`, `AuthMiddleware` is not loaded in `MIDDLEWARE_GLOBAUX`,
+  `/login` maps to the home controller, and the menu hides Login/Logout. The PHP
+  session and CSRF stay active.
+- **Consequence**: with `PAGE_LOGIN=false`, no user session is required and
+  roles are not checked by the pipeline. Explicit CORE checks (`exigerRole()`,
+  `exigerPermission()`, etc.) remain available for applications that call them
+  on purpose.

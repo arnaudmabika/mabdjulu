@@ -61,6 +61,18 @@ final class AppConfigurations
     /** Méthode utilisée quand l'URL ne contient qu'un segment. */
     public const METHODE_DEFAUT = 'index';
 
+    /**
+     * Active la page de connexion et l'authentification obligatoire.
+     *
+     * true  : un visiteur non connecté est redirigé vers /login et doit se
+     *         connecter. Les rôles et les restrictions non-admin s'appliquent.
+     * false : la page /login est désactivée et renvoie vers l'accueil. Aucune
+     *         session utilisateur n'est exigée : les routes sont accessibles
+     *         sans connexion et les rôles ne sont pas contrôlés. La session PHP
+     *         reste utilisée pour le CSRF, la langue et les messages flash.
+     */
+    public const PAGE_LOGIN = true;
+
     /** Contrôleur de la page de connexion. */
     public const LOGIN = 'login';
 
@@ -224,6 +236,16 @@ final class AppConfigurations
     public const THROTTLE_FENETRE = 60;
 
     /**
+     * AuthMiddleware ajouté uniquement si PAGE_LOGIN=true.
+     *
+     * @var array<int, list<class-string<\App\Perso\Http\MiddlewareInterface>>>
+     */
+    private const MIDDLEWARES_AUTHENTIFICATION = [
+        0 => [],
+        1 => [\App\Perso\Http\AuthMiddleware::class],
+    ];
+
+    /**
      * Middlewares globaux, exécutés dans cet ordre pour chaque requête.
      *
      * Zone personnalisable : ajouter, retirer ou réordonner un middleware ne
@@ -231,12 +253,12 @@ final class AppConfigurations
      * peut aussi surcharger enregistrerMiddlewaresGlobaux().
      *
      * Le throttle n'est posé que si la classe courante est concernée par
-     * THROTTLE_ROUTES ; AuthMiddleware reçoit le contrôleur courant.
+     * THROTTLE_ROUTES. AuthMiddleware n'est chargé que si PAGE_LOGIN=true.
      */
     public const MIDDLEWARE_GLOBAUX = [
         \App\Perso\Http\ThrottleMiddleware::class,
         \App\Perso\Http\CsrfMiddleware::class,
-        \App\Perso\Http\AuthMiddleware::class,
+        ...self::MIDDLEWARES_AUTHENTIFICATION[(int) self::PAGE_LOGIN],
         \App\Perso\Http\SecurityHeadersMiddleware::class,
         \App\Perso\Http\CacheHeadersMiddleware::class,
         \App\Perso\Http\DebugToolbarMiddleware::class,
@@ -363,6 +385,15 @@ final class AppConfigurations
     // ─────────────────────────────────────────────────────────────
 
     /**
+     * Le système de connexion (page /login, rôles, session utilisateur)
+     * est-il actif ?
+     */
+    public static function pageLoginActive(): bool
+    {
+        return self::PAGE_LOGIN;
+    }
+
+    /**
      * Applique le renommage de classe.
      *
      * @param string $segment Segment d'URL brut (1er segment).
@@ -370,6 +401,11 @@ final class AppConfigurations
      */
     public static function classe(string $segment): string
     {
+        // Sans système de connexion, /login affiche l'accueil.
+        if (!self::pageLoginActive() && $segment === self::LOGIN) {
+            return self::DASHBOARD;
+        }
+
         /** @var array<string, string> $renommages */
         $renommages = self::RENOMMAGE_CLASSES;
         return $renommages[$segment] ?? $segment;

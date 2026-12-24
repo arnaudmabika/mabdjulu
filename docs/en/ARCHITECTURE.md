@@ -15,6 +15,9 @@
    calls `ReponsePerso::envoyer()` once. `AuthMiddleware` reads route context
    through `RouteContextInterface` (implemented by `BaseControllers`) and
    delegates access policy to `Extras\Auth\AuthorizationService`.
+   `AuthMiddleware` is loaded only when `AppConfigurations::PAGE_LOGIN` is
+   `true`; when `false`, `/login` shows the home page and no user session is
+   required.
 4. **Controller**: validates input (`FormValidationPerso::valider()` →
    `ValidationResult`), queries models / `MyQueryPerso3`, prepares data and
    renders a view.
@@ -105,6 +108,7 @@ or invalid call also clears the pending state. `Seeder` creates an instance in
 
 `app/AppConfigurations.php` centralises what varies between applications:
 
+- `PAGE_LOGIN` (`true` by default) to enable or disable the login page;
 - `ROLES_HIERARCHIE`, `ROLES_PERMISSIONS` (including `programmeur`);
 - `PREFERENCES_UTILISATEUR` (session key → `users` column mapping);
 - `ITEMS_PAR_PAGE`, `DEVISE_FORMAT_DEFAUT`;

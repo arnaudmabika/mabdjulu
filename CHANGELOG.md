@@ -1,5 +1,14 @@
 # Journal des changements
 
+## [Unreleased]
+
+### Authentification optionnelle
+
+- `AppConfigurations::PAGE_LOGIN` (`true` par défaut) : à `false`,
+  `AuthMiddleware` n'est plus chargé, `/login` affiche l'accueil, aucune session
+  utilisateur n'est exigée et le menu masque Connexion/Déconnexion. Le CSRF et
+  la session PHP restent actifs. Voir `docs/ADR.md` (ADR-013).
+
 ## [1.0.0] - 2026-12-24
 
 Première version publique de MabDJULU (licence MIT).

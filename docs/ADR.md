@@ -115,3 +115,17 @@
   applicatif ; les applications qui appellent directement `exit()` ou stockent
   des données de requête dans des statiques doivent être adaptées. Voir
   `docs/WORKER.md`.
+
+## ADR-013 — Page de connexion optionnelle (`PAGE_LOGIN`)
+
+- **Contexte** : le framework est générique et peut servir un site vitrine ou
+  une API sans compte utilisateur. Imposer `/login` dès le démarrage n'a pas
+  de sens pour ces applications.
+- **Décision** : ajouter `AppConfigurations::PAGE_LOGIN`, à `true` par défaut.
+  À `false`, `AuthMiddleware` n'est pas chargé dans `MIDDLEWARE_GLOBAUX`,
+  `/login` affiche l'accueil et le menu masque Connexion/Déconnexion. La
+  session PHP et le CSRF restent actifs.
+- **Conséquence** : avec `PAGE_LOGIN=false`, aucune session utilisateur n'est
+  exigée et les rôles ne sont pas contrôlés par le pipeline. Les contrôles
+  explicites du CORE (`exigerRole()`, `exigerPermission()`, etc.) restent
+  disponibles pour les applications qui les appellent volontairement.

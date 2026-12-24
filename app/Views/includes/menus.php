@@ -8,7 +8,8 @@
  */
 
 $app ??= new \App\Controllers\BaseControllers();
-$connecte   = \getSess('CONNEXION') === 'oui';
+$pageLogin  = \App\AppConfigurations::pageLoginActive();
+$connecte   = $pageLogin && \getSess('CONNEXION') === 'oui';
 $nomCompte  = trim((string) (\getSess('name_user') ?? ''));
 $classePage = strtolower($app->classe());
 $langueSession = \App\Perso\Language::langueCourante();
@@ -55,7 +56,7 @@ if (hasFlash('erreur')) {
 						</button>
 					</form>
 				</li>
-				<?php } else { ?>
+				<?php } elseif ($pageLogin) { ?>
 				<li class="nav-item <?= $classePage === 'login' ? 'active' : ''; ?>">
 					<a class="nav-link" href="<?= $app->base_url('login'); ?>">
 						<i class="dw dw-login"></i>
