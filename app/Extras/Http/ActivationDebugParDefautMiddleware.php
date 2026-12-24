@@ -29,7 +29,7 @@ class ActivationDebugParDefautMiddleware implements MiddlewareInterface
             $env = strtolower((string) \env('APP_ENV', 'production'));
             $debug = filter_var(\env('APP_DEBUG', 'false'), FILTER_VALIDATE_BOOLEAN);
 
-            if ($env === 'development' && $debug) {
+            if ($env === 'development' && $debug && \getSess('dev_mode') === null) {
                 \setSess('dev_mode', true);
             }
         }
