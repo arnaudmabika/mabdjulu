@@ -274,6 +274,7 @@ final class AppConfigurations
         ...self::MIDDLEWARES_AUTHENTIFICATION[(int) self::PAGE_LOGIN],
         \App\Perso\Http\SecurityHeadersMiddleware::class,
         \App\Perso\Http\CacheHeadersMiddleware::class,
+        \App\Extras\Http\ActivationDebugParDefautMiddleware::class,
         \App\Perso\Http\DebugToolbarMiddleware::class,
     ];
 
