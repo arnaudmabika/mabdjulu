@@ -84,6 +84,19 @@ final class AppConfigurations
     // ─────────────────────────────────────────────────────────────
 
     /**
+     * Alias de classe selon PAGE_LOGIN.
+     *
+     * 0 : sans page de connexion, /login affiche l'accueil.
+     * 1 : /login reste le contrôleur de connexion.
+     *
+     * @var array<int, array<string, string>>
+     */
+    private const RENOMMAGES_LOGIN = [
+        0 => [self::LOGIN => self::DASHBOARD],
+        1 => [],
+    ];
+
+    /**
      * Segment d'URL => nom réel de la classe contrôleur.
      *
      * Vide par défaut : /factures/... appelle App\Controllers\Factures.
@@ -92,7 +105,7 @@ final class AppConfigurations
      *
      * @var array<string, string>
      */
-    public const RENOMMAGE_CLASSES = [
+    public const RENOMMAGE_CLASSES = self::RENOMMAGES_LOGIN[(int) self::PAGE_LOGIN] + [
         // 'facturation' => 'factures',
     ];
 
@@ -381,17 +394,8 @@ final class AppConfigurations
     ];
 
     // ─────────────────────────────────────────────────────────────
-    // API
+    // API (NE PAS MODIFIER)
     // ─────────────────────────────────────────────────────────────
-
-    /**
-     * Le système de connexion (page /login, rôles, session utilisateur)
-     * est-il actif ?
-     */
-    public static function pageLoginActive(): bool
-    {
-        return self::PAGE_LOGIN;
-    }
 
     /**
      * Applique le renommage de classe.
@@ -401,11 +405,6 @@ final class AppConfigurations
      */
     public static function classe(string $segment): string
     {
-        // Sans système de connexion, /login affiche l'accueil.
-        if (!self::pageLoginActive() && $segment === self::LOGIN) {
-            return self::DASHBOARD;
-        }
-
         /** @var array<string, string> $renommages */
         $renommages = self::RENOMMAGE_CLASSES;
         return $renommages[$segment] ?? $segment;

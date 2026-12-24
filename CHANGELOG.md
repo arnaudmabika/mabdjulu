@@ -8,6 +8,8 @@
   `AuthMiddleware` n'est plus chargé, `/login` affiche l'accueil, aucune session
   utilisateur n'est exigée et le menu masque Connexion/Déconnexion. Le CSRF et
   la session PHP restent actifs. Voir `docs/ADR.md` (ADR-013).
+- Tests automatisés : `tests/PageLoginTest.php` vérifie `/login`, la redirection,
+  la présence ou l'absence d'`AuthMiddleware` et le CSRF dans les deux états.
 
 ## [1.0.0] - 2026-12-24
 

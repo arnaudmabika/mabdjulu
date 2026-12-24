@@ -8,7 +8,7 @@
  */
 
 $app ??= new \App\Controllers\BaseControllers();
-$pageLogin  = \App\AppConfigurations::pageLoginActive();
+$pageLogin  = (bool) \constant(\App\AppConfigurations::class . '::PAGE_LOGIN');
 $connecte   = $pageLogin && \getSess('CONNEXION') === 'oui';
 $nomCompte  = trim((string) (\getSess('name_user') ?? ''));
 $classePage = strtolower($app->classe());
