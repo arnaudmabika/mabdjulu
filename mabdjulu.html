@@ -169,8 +169,8 @@ servent à PHPUnit, PHPStan et vfsStream.</p>
     réinitialisation de l’état entre requêtes et redirections gérées sans
     arrêter le worker.</li>
   <li><strong>Framework générique</strong> : le schéma cœur se limite à
-    <code>users</code> et <code>connexions</code> ; les 54 migrations métier
-    d’exemple sont dans <code>examples/application-metier/Migrations/</code>.</li>
+    <code>users</code> et <code>connexions</code> ; les migrations métier
+    sont à la charge de l’application.</li>
 </ul>
 
 <h2>Principes</h2>
@@ -247,10 +247,8 @@ php mabika status
 composer check      # les trois vérifications principales</code></pre>
 
 <div class="note">Une application vierge n’a aucune migration dans
-<code>app/Database/Migrations/</code>. Les 54 migrations d’exemple (GRH,
-comptabilité) sont fournies hors framework dans
-<code>examples/application-metier/Migrations/</code> ; ne les copiez que si
-votre application en a besoin.</div>
+<code>app/Database/Migrations/</code>. Créez les vôtres avec
+<code>php mabika make:migration nom</code>.</div>
 
 <h1 id="premier-module">3. Premier module complet : Articles</h1>
 <p>Ce tutoriel construit un module CRUD complet, sécurisé et testable :
@@ -616,7 +614,6 @@ le champ caché <code>le__csrf</code> pour les formulaires POST. Pour du HTML
     <tr><td><code>app/Database/Migrations/</code></td><td>Migrations de l’application (vide par défaut).</td><td>Personnalisable</td></tr>
     <tr><td><code>public/</code></td><td><code>index.php</code>, <code>worker.php</code>, <code>.htaccess</code>, assets.</td><td>Racine web</td></tr>
     <tr><td><code>public/assets/</code></td><td><code>css/theme.css</code>, <code>js/htmx*.js</code>, images.</td><td>Personnalisable</td></tr>
-    <tr><td><code>examples/application-metier/</code></td><td>54 migrations métier d’exemple, hors framework.</td><td>Exemple</td></tr>
     <tr><td><code>tests/</code></td><td>Suite PHPUnit (542 tests).</td><td>Tests</td></tr>
     <tr><td><code>tools/</code></td><td><code>lint.php</code>, <code>coverage-threshold.php</code>, <code>verifier-chiffres-doc.php</code>.</td><td>Outils</td></tr>
     <tr><td><code>docs/</code> et <code>mabdjulu.html</code></td><td>Guide, architecture, ADR.</td><td>Documentation</td></tr>
@@ -635,7 +632,6 @@ README.md / README.en.md / AGENTS.md / CHANGELOG.md / SECURITY.md / LICENSE
 mabdjulu.html / .pdf       guide complet
 docs/                      DEMARRAGE.md, ARCHITECTURE.md, ADR.md, WORKER.md
 docs/en/                   documentation anglaise (guide, migration, PSR, worker, sécurité)
-examples/                  application-metier/Migrations (54 fichiers)
 .github/workflows/ci.yml   CI : lint, PHPStan, PHPUnit + seuil de couverture
 tools/lint.php             vérification de syntaxe
 tools/coverage-threshold.php  contrôle du seuil de couverture Clover</code></pre>
@@ -1430,7 +1426,6 @@ Conteneur::reinitialiser(); // isole les tests</code></pre>
   <tbody>
     <tr><td>Cœur</td><td><code>app/Perso/Database/Migrations/data/</code></td><td><code>App\Perso\Database\Migrations</code></td><td><code>CreateUsersTable</code>, <code>CreateConnexionsTable</code>, <code>AddUsersPreferences</code>.</td></tr>
     <tr><td>Application</td><td><code>app/Database/Migrations/</code></td><td><code>App\Database\Migrations</code></td><td>Vos migrations (vide par défaut).</td></tr>
-    <tr><td>Exemples</td><td><code>examples/application-metier/Migrations/</code></td><td><code>App\Database\Migrations</code></td><td>54 migrations métier hors framework.</td></tr>
   </tbody>
 </table>
 
@@ -1695,7 +1690,6 @@ aucune sortie parasite.</div>
     <tr><td><code>docs/DEMARRAGE.md</code></td><td>Guide de démarrage rapide, structure, commandes.</td></tr>
     <tr><td><code>docs/ARCHITECTURE.md</code></td><td>Couches, cycle de requête, services transverses, performance.</td></tr>
     <tr><td><code>docs/ADR.md</code></td><td>Décisions : migrations hors CORE, AuthService, contrats, réponses tamponnées, grammaires SQL, pagination par vue, autorisation, couverture, <code>mabika init</code>, PHPStan sans baseline, ponts PSR, mode worker.</td></tr>
-    <tr><td><code>examples/application-metier/README.md</code></td><td>Comment réutiliser les 54 migrations métier d’exemple.</td></tr>
     <tr><td><code>SECURITY.md</code></td><td>Signalement de vulnérabilité et checklist de déploiement.</td></tr>
     <tr><td><code>CHANGELOG.md</code></td><td>Historique des versions et des changements.</td></tr>
   </tbody>
@@ -1748,7 +1742,7 @@ internes, sections et commandes clés).</p>
     <tr><td>Icônes absentes</td><td>Font Awesome n’est plus installé ; utiliser du texte ou ajouter la police dans les assets.</td></tr>
     <tr><td><code>php mabika migrate</code> sur base vide</td><td><code>AddUsersPreferences</code> ignore une base sans table <code>users</code> ; <code>CreateUsersTable</code> crée ensuite la table et <code>menu_reduit</code>.</td></tr>
     <tr><td><code>php mabika migrate</code> échoue sur mot de passe manquant</td><td>Définir <code>SEED_PROGRAMMEUR_PASSWORD</code> dans <code>.env</code>.</td></tr>
-    <tr><td><code>php mabika app</code> ne fait rien</td><td>Le dossier <code>app/Database/Migrations/</code> est vide : c’est normal pour un projet vierge. Créez une migration avec <code>php mabika create migration:Nom</code> ou copiez celles de <code>examples/application-metier/Migrations/</code>.</td></tr>
+    <tr><td><code>php mabika app</code> ne fait rien</td><td>Le dossier <code>app/Database/Migrations/</code> est vide : c’est normal pour un projet vierge. Créez une migration avec <code>php mabika create migration:Nom</code>.</td></tr>
     <tr><td>Erreur 419 sur un formulaire</td><td>Jeton CSRF absent ou expiré ; ajouter <code>le__csrf</code> avec <code>session()-&gt;csrfToken()</code> ou utiliser <code>form()-&gt;ajoutForm()</code> pour les formulaires POST.</td></tr>
     <tr><td>Erreur 429 au login</td><td>Limite de débit atteinte (<code>THROTTLE_MAX</code> / <code>THROTTLE_FENETRE</code>) ou blocage après échecs ; attendre la fenêtre ou ajuster la configuration.</td></tr>
     <tr><td>Erreur 405 sur une action</td><td>Le verbe HTTP n’est pas autorisé : vérifier <code>VERBES_ACTIONS</code> et <code>VERBES_DEFAUT_MUTANTS</code>.</td></tr>
