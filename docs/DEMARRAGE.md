@@ -86,6 +86,9 @@ Voir [Mode worker](WORKER.md) et [Worker mode (anglais)](en/WORKER.md).
   Query Builder, CLI, erreurs, logs).
 - `app/Extras` : briques transverses optionnelles (cache, auth, validation,
   grammaires SQL, contexte d'exécution, conteneur, ponts PSR).
+- `app/Extras/EventDispatcher.php` : dispatcheur d'événements (`on`, `off`,
+  `dispatch`, `reinitialiser`). Événements cœur : `auth.login`,
+  `auth.login.failed`, `http.error`.
 - `app/AppConfigurations.php` : configuration personnalisable de l'application
   (rôles, préférences de session, pagination, devise par défaut, CSRF).
 - `app/AppLanguage.php` : dictionnaire français/anglais.

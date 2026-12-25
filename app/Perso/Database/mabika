@@ -1042,6 +1042,7 @@ if ($action === 'create' && isset($argv[2]) && str_starts_with($argv[2], 'module
     $dirs = [
         $dossier,
         $dossier . '/src/Controllers',
+        $dossier . '/src/Models',
         $dossier . '/views',
         $dossier . '/migrations',
         $dossier . '/assets/css',

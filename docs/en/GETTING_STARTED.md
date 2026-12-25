@@ -139,6 +139,9 @@ See [Worker mode](WORKER.md).
   Query Builder, CLI, errors, logs).
 - `app/Extras` — optional cross-cutting components (cache, auth, validation,
   SQL grammars, runtime context, container, PSR bridges).
+- `app/Extras/EventDispatcher.php` — event dispatcher (`on`, `off`,
+  `dispatch`, `reinitialiser`). Core events: `auth.login`,
+  `auth.login.failed`, `http.error`.
 - `app/AppConfigurations.php` — application configuration (roles, session
   preferences, pagination, default currency, CSRF).
 - `app/AppLanguage.php` — French/English dictionary.

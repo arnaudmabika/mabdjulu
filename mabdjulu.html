@@ -188,7 +188,7 @@ servent à PHPUnit, PHPStan et vfsStream.</p>
 </ul>
 
 <div class="tip">Cette documentation décrit l’état vérifié du 24/12/2026 :
-<strong>548 tests PHPUnit</strong>, <strong>3 157 assertions</strong>,
+<strong>552 tests PHPUnit</strong>, <strong>3 162 assertions</strong>,
 PHPStan niveau 8 sans erreur, lint OK et <code>php mabika status</code> OK.</div>
 
 <h1 id="demarrage">2. Démarrage complet</h1>
@@ -609,7 +609,7 @@ le champ caché <code>le__csrf</code> pour les formulaires POST. Pour du HTML
     <tr><td><code>app/Database/Migrations/</code></td><td>Migrations de l’application (vide par défaut).</td><td>Personnalisable</td></tr>
     <tr><td><code>public/</code></td><td><code>index.php</code>, <code>worker.php</code>, <code>.htaccess</code>, assets.</td><td>Racine web</td></tr>
     <tr><td><code>public/assets/</code></td><td><code>css/theme.css</code>, <code>js/htmx*.js</code>, images.</td><td>Personnalisable</td></tr>
-    <tr><td><code>tests/</code></td><td>Suite PHPUnit (548 tests).</td><td>Tests</td></tr>
+    <tr><td><code>tests/</code></td><td>Suite PHPUnit (552 tests).</td><td>Tests</td></tr>
     <tr><td><code>tools/</code></td><td><code>lint.php</code>, <code>coverage-threshold.php</code>, <code>verifier-chiffres-doc.php</code>.</td><td>Outils</td></tr>
     <tr><td><code>docs/</code> et <code>mabdjulu.html</code></td><td>Guide, architecture, ADR.</td><td>Documentation</td></tr>
     <tr><td><code>writable/</code></td><td>Sessions, logs, cache, bases SQLite, stockage.</td><td>Non versionné</td></tr>
@@ -1623,9 +1623,9 @@ niveaux (<code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code>,
 <p>Checklist de déploiement détaillée dans <code>SECURITY.md</code>.</p>
 
 <h1 id="tests-qualite">23. Tests et qualité</h1>
-<pre><code>php tools/lint.php                              # syntaxe OK (211 fichiers PHP)
+<pre><code>php tools/lint.php                              # syntaxe OK (212 fichiers PHP)
 php vendor/bin/phpstan analyse --no-progress    # niveau 8, 0 erreur
-php vendor/bin/phpunit --no-coverage            # 548 tests, 3 157 assertions
+php vendor/bin/phpunit --no-coverage            # 552 tests, 3 162 assertions
 php mabika status                               # état des migrations
 composer check                                  # lint + analyse + tests</code></pre>
 <ul>

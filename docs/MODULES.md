@@ -84,6 +84,8 @@ return [
 | Assets | `public/assets/modules/{nom}/`, publiés par `module:install` / `module:update` |
 | Menu | `app/Views/includes/menus.php` boucle sur les entrées des modules |
 | Accès | `acces_non_admin: true` ouvre les routes du module aux comptes non administrateurs |
+| Modèles | les modèles du module vont dans `src/Models/` (étendent `ModeleBase`) |
+| Événements | `App\Extras\EventDispatcher` : `on()`, `off()`, `dispatch()` ; événements cœur : `auth.login`, `auth.login.failed`, `http.error` |
 | CSS/JS | `styles` et `scripts` déclarés sont liés par `header.php` si les fichiers publiés existent |
 
 ## 5. Commandes
@@ -95,6 +97,7 @@ php mabika module:install messagerie
 php mabika module:update messagerie
 php mabika module:migrate messagerie
 php mabika module:remove messagerie
+php mabika module:search [terme]   Chercher des modules sur Packagist
 ```
 
 ## 6. Découverte des modules

@@ -41,6 +41,7 @@ final class MabikaNouvellesCommandesTest extends TestCase
         $this->assertDirectoryExists($dossier);
         $this->assertFileExists($dossier . '/composer.json');
         $this->assertFileExists($dossier . '/src/Controllers/' . ucfirst($nom) . '.php');
+        $this->assertDirectoryExists($dossier . '/src/Models');
         $this->assertFileExists($dossier . '/views/index.php');
         $this->assertFileExists($dossier . '/dictionnaire.php');
 
