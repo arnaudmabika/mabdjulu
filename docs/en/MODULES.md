@@ -103,8 +103,3 @@ php mabika module:remove messagerie
 - `app/Modules.php` (customizable zone): `chemins` for a development module,
   `desactiver` to hide one without uninstalling it.
 
-## 7. Pilot module: `mabdjulu/messagerie` v2
-
-See `modules/messagerie/` in this repository: controller, `MyQueryPerso3`
-model, Bootstrap 5 + HTMX views, FR/EN dictionary, `messages` migration, CSS
-assets and bilingual documentation.

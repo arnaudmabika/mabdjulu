@@ -103,8 +103,3 @@ php mabika module:remove messagerie
 - `app/Modules.php` (zone personnalisable) : `chemins` pour un module en
   développement, `desactiver` pour en masquer un sans le désinstaller.
 
-## 7. Module pilote : `mabdjulu/messagerie` v2
-
-Voir `modules/messagerie/` dans ce dépôt : contrôleur, modèle
-`MyQueryPerso3`, vues Bootstrap 5 + HTMX, dictionnaire FR/EN, migration
-`messages`, assets CSS et documentation bilingue.

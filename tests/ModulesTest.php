@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use App\AppLanguage;
 use App\Extras\Services\Conteneur;
 use App\Perso\Language;
 use MabDJULU\ModuleKit\ErreurModule;
@@ -30,11 +29,6 @@ final class ModulesTest extends TestCase
         }
         $this->temporaires = [];
         parent::tearDown();
-    }
-
-    private function dossierModuleMessagerie(): string
-    {
-        return dirname(__DIR__) . '/modules/messagerie';
     }
 
     private function racineTemporaire(array $config): string
@@ -102,44 +96,6 @@ final class ModulesTest extends TestCase
         return $dossier;
     }
 
-    public function testLeModuleMessagerieEstDecouvertAvecSonManifeste(): void
-    {
-        $this->racineTemporaire(['chemins' => [$this->dossierModuleMessagerie()]]);
-        $registre = Registre::obtenir();
-        $modules = $registre->modules();
-
-        $this->assertArrayHasKey('messagerie', $modules);
-        $this->assertSame('2.0.0', $modules['messagerie']->version);
-        $this->assertSame('^1.3', $modules['messagerie']->frameworkRequis);
-        $this->assertSame(
-            'MabDJULU\\Modules\\Messagerie\\Controllers\\Messagerie',
-            $registre->resoudreControleur('messagerie')
-        );
-        $this->assertSame([], $registre->controler());
-    }
-
-    public function testLeDictionnaireEstFusionneSansEcraserLApplication(): void
-    {
-        $this->racineTemporaire(['chemins' => [$this->dossierModuleMessagerie()]]);
-        Conteneur::reinitialiser();
-        $langue = new Language();
-        $dictionnaire = $langue->dictionnaire();
-
-        $this->assertSame(['Messagerie', 'Messaging'], $dictionnaire['messagerie_titre']);
-        $this->assertSame(AppLanguage::TRADUCTIONS['accueil'], $dictionnaire['accueil']);
-        foreach ($this->registreDictionnaire() as $cle => $traductions) {
-            $this->assertStringStartsWith('messagerie_', $cle);
-            $this->assertNotSame('', $traductions[0]);
-            $this->assertNotSame('', $traductions[1]);
-        }
-    }
-
-    /** @return array<string, list<string>> */
-    private function registreDictionnaire(): array
-    {
-        return Registre::obtenir()->dictionnaire();
-    }
-
     public function testUnModuleInvalideEstSignaleSansCasserLeRegistre(): void
     {
         $dossier = $this->moduleTemporaire('invalide', ['sans_prefixe' => ['FR', 'EN']]);
@@ -178,64 +134,11 @@ final class ModulesTest extends TestCase
         $this->assertTrue(Module::compatible('1.3.*', '1.3.0'));
     }
 
-    public function testVueMenuPermissionsEtMigrationsDuModule(): void
-    {
-        $this->racineTemporaire(['chemins' => [$this->dossierModuleMessagerie()]]);
-        $registre = Registre::obtenir();
-
-        $vue = $registre->resoudreVue('messagerie/index');
-        $this->assertNotNull($vue);
-        $this->assertStringEndsWith('index_vue.php', $vue);
-        $this->assertNull($registre->resoudreVue('messagerie/../secret'));
-        $this->assertNull($registre->resoudreVue('inconnu/index'));
-
-        $menu = $registre->menu();
-        $this->assertCount(1, $menu);
-        $this->assertSame('messagerie/index', $menu[0]['route']);
-        $this->assertSame('messagerie', $menu[0]['module']);
-        $this->assertContains('messagerie_lire', $registre->permissions());
-        $this->assertTrue($registre->accesNonAdmin('messagerie'));
-
-        $migrations = $registre->migrations();
-        $this->assertArrayHasKey('messagerie', $migrations);
-        $this->assertSame('MabDJULU\\Modules\\Messagerie\\Migrations', $migrations['messagerie']['namespace']);
-        $this->assertFileExists($migrations['messagerie']['chemin'] . '/CreateMessagesTable.php');
-    }
-
-    public function testLesAssetsSontPubliesDansPublicAssetsModules(): void
-    {
-        $racine = $this->racineTemporaire(['chemins' => [$this->dossierModuleMessagerie()]]);
-        $registre = Registre::obtenir();
-
-        $fichiers = $registre->publierAssets('messagerie', $racine);
-
-        $this->assertGreaterThan(0, $fichiers);
-        $this->assertFileExists($racine . '/public/assets/modules/messagerie/css/messagerie.css');
-        $this->assertSame(
-            ['assets/modules/messagerie/css/messagerie.css'],
-            $registre->styles()
-        );
-    }
-
-    public function testLaMigrationDuModuleCreeEtSupprimeLaTableMessages(): void
-    {
-        require_once dirname(__DIR__) . '/modules/messagerie/migrations/CreateMessagesTable.php';
-        $pdo = new \PDO('sqlite::memory:');
-        $migration = new \MabDJULU\Modules\Messagerie\Migrations\CreateMessagesTable('', $pdo);
-
-        $migration->up();
-        $table = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'messages'")->fetchColumn();
-        $this->assertSame('messages', $table);
-
-        $migration->down();
-        $absente = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'messages'")->fetchColumn();
-        $this->assertFalse($absente);
-    }
-
     public function testUnModulePeutEtreDesactiveParConfiguration(): void
     {
+        $dossier = $this->moduleTemporaire('messagerie', ['messagerie_titre' => ['Messagerie', 'Messaging']]);
         $this->racineTemporaire([
-            'chemins' => [$this->dossierModuleMessagerie()],
+            'chemins' => [$dossier],
             'desactiver' => ['messagerie'],
         ]);
 

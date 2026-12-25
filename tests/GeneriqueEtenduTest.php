@@ -100,12 +100,6 @@ final class GeneriqueEtenduTest extends TestCase
         $this->assertSame([], $fichiers, 'Les migrations métier ne doivent pas rester dans le CORE.');
     }
 
-    public function testLesMigrationsMetierSontFourniesEnExemple(): void
-    {
-        $fichiers = glob(dirname(__DIR__) . '/examples/application-metier/Migrations/*.php') ?: [];
-        $this->assertCount(54, $fichiers);
-    }
-
     public function testLeSchemaUsersNeContientQueDesColonnesGeneriques(): void
     {
         $source = (string) file_get_contents(

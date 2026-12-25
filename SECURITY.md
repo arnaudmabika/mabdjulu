@@ -57,7 +57,6 @@ Ne sont pas dans le périmètre :
   `writable/` exposé, secrets dans le dépôt) ;
 - les versions de PHP ou de serveur web obsolètes ;
 - les attaques par déni de service volumétrique ou d'ingénierie sociale ;
-- les fichiers d'exemple sous `examples/` fournis à titre pédagogique.
 
 ## Bonnes pratiques de déploiement
 

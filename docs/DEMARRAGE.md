@@ -79,7 +79,6 @@ Voir [Mode worker](WORKER.md) et [Worker mode (anglais)](en/WORKER.md).
   (rôles, préférences de session, pagination, devise par défaut, CSRF).
 - `app/AppLanguage.php` : dictionnaire français/anglais.
 - `public/` : point d'entrée (`index.php`, `worker.php`) et assets.
-- `examples/application-metier/` : exemple de migrations métier hors framework.
 
 ## Aller plus loin
 
@@ -87,7 +86,6 @@ Voir [Mode worker](WORKER.md) et [Worker mode (anglais)](en/WORKER.md).
 - [Décisions d'architecture (ADR)](ADR.md)
 - [Mode worker](WORKER.md)
 - [Documentation anglaise](../README.en.md)
-- [Exemple d'application métier](../examples/application-metier/README.md)
 
 ## Couverture
 

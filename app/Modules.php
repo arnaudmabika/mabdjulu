@@ -11,7 +11,7 @@ declare(strict_types=1);
  *
  * Exemple :
  *   return [
- *       'chemins' => ['modules/messagerie'],
+ *       'chemins' => [],
  *       'desactiver' => [],
  *   ];
  */

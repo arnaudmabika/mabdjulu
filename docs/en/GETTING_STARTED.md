@@ -132,7 +132,6 @@ See [Worker mode](WORKER.md).
   preferences, pagination, default currency, CSRF).
 - `app/AppLanguage.php` — French/English dictionary.
 - `public/` — entry points (`index.php`, `worker.php`) and assets.
-- `examples/application-metier/` — sample business migrations outside the core.
 
 ## Next steps
 

@@ -54,7 +54,6 @@ Out of scope:
   `writable/`, secrets committed to the repository);
 - outdated PHP or web-server versions;
 - volumetric denial-of-service or social-engineering attacks;
-- sample files under `examples/`, provided for educational purposes.
 
 ## Deployment best practices
 

@@ -88,8 +88,7 @@ See [Worker mode](docs/en/WORKER.md) and the French [Mode worker](../docs/WORKER
 ## Migrations
 
 The CORE ships only the minimal `users` schema. Application migrations live in
-`app/Database/Migrations/`. A sample business schema is provided outside the
-framework in `examples/application-metier/Migrations/`.
+`app/Database/Migrations/`.
 
 ```bash
 php mabika make:migration create_table
@@ -109,7 +108,6 @@ app/
   AppConfigurations.php
   AppLanguage.php
   Database/Migrations/  application migrations (empty by default)
-examples/application-metier/  sample business migrations
 public/               entry points (index.php, worker.php) and assets
 tests/                PHPUnit suite
 docs/                 French documentation

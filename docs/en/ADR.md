@@ -5,8 +5,7 @@
 - **Context**: the repository contained migrations and column names specific to
   a management application (accounting, HR, etc.).
 - **Decision**: the CORE keeps only the minimal `users` schema and generic
-  concepts. Business migrations are provided as an example in
-  `examples/application-metier/Migrations/`.
+  concepts. Business migrations are the application's responsibility.
 - **Consequence**: `php mabika app` finds no migration until the application
   adds its own in `app/Database/Migrations/`.
 

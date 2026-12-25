@@ -1,5 +1,17 @@
 # Journal des changements
 
+## [1.3.1] - 2026-12-25
+
+### Nettoyage
+
+- Suppression du dossier `examples/application-metier/` (migrations métier
+d'exemple) et du module pilote `modules/messagerie/`, désormais fournis par
+le paquet externe `mabdjulu/mabjulu-messagerie`.
+- `composer.json` : retrait du dépôt `path` `modules/messagerie` et du
+mapping PSR-4 `MabDJULU\\Modules\\Messagerie\\`.
+- Documentation et tests mis à jour en conséquence.
+- Version `MABDJULU_VERSION` = `1.3.1`.
+
 ## [1.3.0] - 2026-12-25
 
 ### Modules externes (kit v2)

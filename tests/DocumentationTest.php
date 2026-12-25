@@ -14,7 +14,7 @@ final class DocumentationTest extends TestCase
     public function testLesGuidesExistent(): void
     {
         $racine = dirname(__DIR__);
-        foreach (['docs/DEMARRAGE.md', 'docs/ARCHITECTURE.md', 'docs/ADR.md', 'examples/application-metier/README.md'] as $fichier) {
+        foreach (['docs/DEMARRAGE.md', 'docs/ARCHITECTURE.md', 'docs/ADR.md'] as $fichier) {
             $this->assertFileExists($racine . '/' . $fichier);
         }
     }

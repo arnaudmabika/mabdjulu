@@ -8,11 +8,6 @@
             "type": "path",
             "url": "packages/module-kit",
             "options": { "symlink": false }
-        },
-        {
-            "type": "path",
-            "url": "modules/messagerie",
-            "options": { "symlink": false }
         }
     ],
     "require-dev": {
@@ -23,8 +18,7 @@
     "autoload": {
         "psr-4": {
             "App\\": "app/",
-            "MabDJULU\\ModuleKit\\": "packages/module-kit/src/",
-            "MabDJULU\\Modules\\Messagerie\\": "modules/messagerie/src/"
+            "MabDJULU\\ModuleKit\\": "packages/module-kit/src/"
         },
         "exclude-from-classmap": [
             "**/Database/Migrations/**",

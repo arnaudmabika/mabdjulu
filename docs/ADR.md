@@ -5,8 +5,7 @@
 - **Contexte** : le dépôt contenait des migrations et des noms de colonnes
   propres à une application de gestion (comptabilité, GRH, etc.).
 - **Décision** : le CORE ne garde que le schéma minimal `users` et des concepts
-  génériques. Les migrations métier sont fournies à titre d'exemple dans
-  `examples/application-metier/Migrations/`.
+  génériques. Les migrations métier sont à la charge de l'application.
 - **Conséquence** : `php mabika app` ne trouve aucune migration tant que
   l'application n'a pas ajouté les siennes dans `app/Database/Migrations/`.
 

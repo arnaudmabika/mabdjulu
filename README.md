@@ -80,8 +80,7 @@ Voir [Mode worker](docs/WORKER.md) (français) et [Worker mode](docs/en/WORKER.m
 ## Migrations
 
 Le CORE fournit uniquement le schéma minimal `users`. Les migrations d'une
-application vivent dans `app/Database/Migrations/`. Un jeu d'exemple est fourni
-hors framework dans `examples/application-metier/Migrations/`.
+application vivent dans `app/Database/Migrations/`.
 
 ```bash
 php mabika make:migration creer_table
@@ -101,7 +100,6 @@ app/
   AppConfigurations.php
   AppLanguage.php
   Database/Migrations/  migrations applicatives (vide par défaut)
-examples/application-metier/  exemple de migrations métier
 public/               point d'entrée (index.php, worker.php) et assets
 tests/                suite PHPUnit
 docs/                 guide, architecture, ADR (français)
@@ -117,5 +115,4 @@ docs/en/              documentation anglaise
 - [Politique de sécurité](SECURITY.md)
 - [English documentation](README.en.md)
 - [English migration guide](docs/en/MIGRATION.md)
-- [Exemple d'application métier](examples/application-metier/README.md)
 - [Journal des changements](CHANGELOG.md)
