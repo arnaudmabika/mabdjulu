@@ -37,6 +37,13 @@ composer serve              # http://127.0.0.1:8000
 | `php tools/coverage-threshold.php build/coverage/clover.xml 40` | CI coverage threshold check |
 | `php mabika make:migration name` | create a core migration |
 | `php mabika migrate` / `rollback` | apply / revert migrations |
+| `php mabika doctor` | check the environment (PHP, extensions, .env) |
+| `php mabika reset` | delete the database then re-initialise |
+| `php mabika db:backup [dest]` | back up SQLite databases |
+| `php mabika db:restore [file]` | restore a database from a backup |
+| `php mabika create module:name` | scaffold a module |
+| `php mabika module:search [term]` | search modules on Packagist |
+| `composer dev` | init then development server |
 
 ## A real controller example
 

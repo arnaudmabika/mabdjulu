@@ -38,6 +38,13 @@ composer serve              # http://127.0.0.1:8000
 | `php tools/coverage-threshold.php build/coverage/clover.xml 40` | vérifie le seuil de couverture en CI |
 | `php mabika make:migration nom` | nouvelle migration cœur |
 | `php mabika migrate` / `rollback` | applique / annule les migrations |
+| `php mabika doctor` | diagnostic de l'environnement (PHP, extensions, .env) |
+| `php mabika reset` | supprime la base puis réinitialise |
+| `php mabika db:backup [dest]` | sauvegarde les bases SQLite |
+| `php mabika db:restore [fichier]` | restaure une base depuis une sauvegarde |
+| `php mabika create module:nom` | génère un module (scaffolding) |
+| `php mabika module:search [terme]` | cherche des modules sur Packagist |
+| `composer dev` | init puis serveur de développement |
 
 ## Interopérabilité PSR
 

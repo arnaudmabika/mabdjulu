@@ -1511,6 +1511,11 @@ annulent l'état unique en attente.</p>
     <tr><td><code>php mabika create migration|seeder|controller|model|view|all:Nom</code></td><td>Génère un fichier ou un trio contrôleur + modèle + vue.</td></tr>
     <tr><td><code>php mabika logs</code>, <code>logs:show [canal] [n]</code>, <code>logs:tail [canal] [n]</code>, <code>logs:clear canal</code>, <code>logs:prune [jours]</code></td><td>Journaux <code>LogsPerso</code>.</td></tr>
     <tr><td><code>php mabika db:backup [dest]</code> (alias <code>db</code>)</td><td>Sauvegarde SQLite par <code>VACUUM INTO</code>.</td></tr>
+    <tr><td><code>php mabika db:restore [fichier]</code></td><td>Restaure une base depuis une sauvegarde.</td></tr>
+    <tr><td><code>php mabika doctor</code></td><td>Diagnostic de l'environnement.</td></tr>
+    <tr><td><code>php mabika reset</code></td><td>Supprime la base puis réinitialise.</td></tr>
+    <tr><td><code>php mabika create module:nom</code></td><td>Génère un module (scaffolding).</td></tr>
+    <tr><td><code>php mabika module:search [terme]</code></td><td>Cherche des modules sur Packagist.</td></tr>
     <tr><td><code>php mabika slugs:convert [--apply]</code></td><td>Outil applicatif <code>app/Database/Tools/SlugsCli.php</code> (slugs).</td></tr>
     <tr><td><code>php mabika help</code></td><td>Aide complète et alias.</td></tr>
   </tbody>
