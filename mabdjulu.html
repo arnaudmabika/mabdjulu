@@ -188,7 +188,7 @@ servent à PHPUnit, PHPStan et vfsStream.</p>
 </ul>
 
 <div class="tip">Cette documentation décrit l’état vérifié du 24/12/2026 :
-<strong>542 tests PHPUnit</strong>, <strong>3 137 assertions</strong>,
+<strong>542 tests PHPUnit</strong>, <strong>3 138 assertions</strong>,
 PHPStan niveau 8 sans erreur, lint OK et <code>php mabika status</code> OK.</div>
 
 <h1 id="demarrage">2. Démarrage complet</h1>
@@ -1618,9 +1618,9 @@ niveaux (<code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code>,
 <p>Checklist de déploiement détaillée dans <code>SECURITY.md</code>.</p>
 
 <h1 id="tests-qualite">23. Tests et qualité</h1>
-<pre><code>php tools/lint.php                              # syntaxe OK (209 fichiers PHP)
+<pre><code>php tools/lint.php                              # syntaxe OK (210 fichiers PHP)
 php vendor/bin/phpstan analyse --no-progress    # niveau 8, 0 erreur
-php vendor/bin/phpunit --no-coverage            # 542 tests, 3 137 assertions
+php vendor/bin/phpunit --no-coverage            # 542 tests, 3 138 assertions
 php mabika status                               # état des migrations
 composer check                                  # lint + analyse + tests</code></pre>
 <ul>

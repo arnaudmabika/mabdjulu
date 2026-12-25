@@ -1,5 +1,20 @@
 # Journal des changements
 
+## [1.3.3] - 2026-12-25
+
+### CLI et outillage
+
+- `php mabika init` affiche les secrets generes (mots de passe seed) a la fin.
+- `php mabika doctor` : diagnostic d'environnement.
+- `php mabika reset` : supprime la base puis reinitialise.
+- `php mabika db:restore [fichier]` : restauration depuis une sauvegarde.
+- `php mabika create module:nom` : generation d'un module (scaffolding).
+- `php mabika module:search [terme]` : recherche de modules sur Packagist.
+- Dispatcheur d'evenements leger (App\Perso\EventDispatcher).
+- Script `composer dev` (init + serve).
+- Job CI de fumee d'installation.
+- Support de langues supplementaires (de, it, pt).
+
 ## [1.3.2] - 2026-12-25
 
 ### Installation

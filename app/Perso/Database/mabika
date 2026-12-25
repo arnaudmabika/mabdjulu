@@ -755,6 +755,40 @@ class DbCli
         echo "Total: $total base(s) sauvegardée(s)\n";
     }
 
+    /**
+     * Restaure une base SQLite depuis un fichier de sauvegarde.
+     */
+    public function restore(string $source = ''): void
+    {
+        require_once dirname(__FILE__, 4) . '/app/Perso/Configs.php';
+
+        $racine = dirname(__FILE__, 4);
+        if ($source === '' || !is_file($source)) {
+            $backupDir = $racine . '/writable/backups';
+            echo "Usage : php mabika db:restore <fichier.db>\n";
+            echo "Sauvegardes disponibles :\n";
+            if (is_dir($backupDir)) {
+                foreach (glob($backupDir . '/*/*.db') ?: [] as $f) {
+                    echo "  $f\n";
+                }
+                foreach (glob($backupDir . '/*.db') ?: [] as $f) {
+                    echo "  $f\n";
+                }
+            }
+            return;
+        }
+
+        $cible = rtrim(PRIVATE_DB_PATH, '/') . '/' . \App\AppConfigurations::NOM_BASE_PRINCIPALE . '.db';
+        if (is_file($cible)) {
+            @copy($cible, $cible . '.avant-restore');
+        }
+        if (@copy($source, $cible)) {
+            echo "✓ Base restaurée depuis $source\n";
+            echo "  Copie de sécurité : $cible.avant-restore\n";
+        } else {
+            echo "✗ Échec de la restauration\n";
+        }
+    }
     private function formatTaille(int $octets): string
     {
         if ($octets >= 1048576) {
@@ -805,6 +839,18 @@ $getMigrator = static function () use (&$migrator): Migrator {
     return $migrator ??= new Migrator();
 };
 
+// Réinitialisation : suppression de la base puis init.
+if ($action === 'reset') {
+    $racineReset = dirname(__FILE__, 4);
+    $dbFile = $racineReset . '/writable/tmp/MABDJULU/mabdjulu.db';
+    foreach ([$dbFile, $dbFile . '-wal', $dbFile . '-shm', $dbFile . '-journal'] as $f) {
+        if (is_file($f)) { @unlink($f); }
+    }
+    echo "✓ Base réinitialisée (fichiers supprimés)
+";
+    $action = 'init';
+}
+
 // Initialisation d'un projet vierge : dossiers applicatifs, sans tables métier.
 if ($action === 'init') {
     $racine = dirname(__FILE__, 4);
@@ -839,6 +885,7 @@ if ($action === 'init') {
         'DB_CRYPT_KEY'              => bin2hex(random_bytes(32)),
     ];
     $secretsGeneres = false;
+    $secretsGeneresList = [];
     if (is_file($fichierEnv)) {
         $lignes = file($fichierEnv, FILE_IGNORE_NEW_LINES);
         if ($lignes === false) {
@@ -853,6 +900,7 @@ if ($action === 'init') {
                     if (trim(substr($ligne, strpos($ligne, '=') + 1)) === '') {
                         $lignes[$i] = $cle . '=' . $valeur;
                         $modifie = true;
+                        $secretsGeneresList[$cle] = $valeur;
                     }
                     break;
                 }
@@ -860,6 +908,7 @@ if ($action === 'init') {
             if (!$trouve) {
                 $lignes[] = $cle . '=' . $valeur;
                 $modifie = true;
+                $secretsGeneresList[$cle] = $valeur;
             }
         }
         if ($modifie) {
@@ -882,6 +931,9 @@ if ($action === 'init') {
     }
     if ($secretsGeneres) {
         echo "✓ Secrets générés dans .env (mots de passe seed, clé de chiffrement)\n";
+        foreach ($secretsGeneresList as $cle => $valeur) {
+            echo "  $cle=$valeur\n";
+        }
     }
     echo "Projet MabDJULU initialisé (dossiers applicatifs prêts).\n";
     if (is_string($resultatMigration)) {
@@ -898,6 +950,11 @@ if ($action === 'init') {
 // Sauvegarde de base : traitée avant le Migrator (n'a besoin que de Configs.php).
 if ($action === 'db:backup' || $action === 'db') {
     (new DbCli())->backup($argv[2] ?? '');
+    exit(0);
+}
+
+if ($action === 'db:restore') {
+    (new DbCli())->restore($argv[2] ?? '');
     exit(0);
 }
 
@@ -932,6 +989,94 @@ if ($action === 'module' || str_starts_with($action, 'module:')) {
     exit($cliModules->executer($sous, array_slice($argv, 2)));
 }
 
+// Diagnostic d'environnement.
+if ($action === 'doctor') {
+    $ok = true;
+    $checks = [];
+    $checks[] = ['PHP >= 8.2', version_compare(PHP_VERSION, '8.2.0', '>=')];
+    foreach (['pdo_sqlite','sqlite3','mbstring','openssl','intl','session'] as $ext) {
+        $checks[] = ["extension $ext", extension_loaded($ext)];
+    }
+    $racine = dirname(__FILE__, 4);
+    $checks[] = ['.env présent', is_file($racine . '/.env')];
+    $checks[] = ['writable/ inscriptible', is_writable($racine . '/writable') || @mkdir($racine . '/writable', 0755, true)];
+    $checks[] = ['vendor/autoload.php', is_file($racine . '/vendor/autoload.php')];
+    foreach ($checks as [$lib, $res]) {
+        echo ($res ? '✓' : '✗') . " $lib\n";
+        if (!$res) { $ok = false; }
+    }
+    echo $ok ? "\nTout est prêt.\n" : "\nCorrigez les points marqués ✗.\n";
+    exit($ok ? 0 : 1);
+}
+// Générateur de module (scaffolding).
+if ($action === 'create' && isset($argv[2]) && str_starts_with($argv[2], 'module:')) {
+    $nom = strtolower(trim(substr($argv[2], 7)));
+    if ($nom === '' || preg_match('/^[a-z][a-z0-9-]*$/', $nom) !== 1) {
+        echo "Usage : php mabika create module:nom (minuscules, chiffres, tirets)\n";
+        exit(1);
+    }
+    $racine = dirname(__FILE__, 4);
+    $dossier = $racine . '/modules/' . $nom;
+    if (is_dir($dossier)) {
+        echo "✗ Le dossier $dossier existe déjà.\n";
+        exit(1);
+    }
+    $ns = 'MabDJULU\\Modules\\' . str_replace(' ', '', ucwords(str_replace(['-', '_'], ' ', $nom)));
+
+
+    $ns = str_replace(' ', '', $ns);
+    // Normaliser le namespace (PascalCase du nom).
+    $pascal = str_replace(' ', '', ucwords(str_replace(['-','_'], ' ', $nom)));
+    $ns = 'MabDJULU\\Modules\\' . $pascal . '\\';
+    $dirs = [
+        $dossier,
+        $dossier . '/src/Controllers',
+        $dossier . '/views',
+        $dossier . '/migrations',
+        $dossier . '/assets/css',
+        $dossier . '/docs',
+        $dossier . '/docs/en',
+    ];
+    foreach ($dirs as $d) {
+        @mkdir($d, 0755, true);
+    }
+    // composer.json
+    $manifeste = [
+        'name' => 'mabdjulu/' . $nom,
+        'version' => '1.0.0',
+        'type' => 'mabdjulu-module',
+        'autoload' => ['psr-4' => [$ns => 'src/']],
+        'extra' => ['mabdjulu' => ['module' => [
+            'nom' => $nom,
+            'framework' => '^1.3',
+            'namespace' => $ns,
+            'controleurs' => [$nom => $ns . 'Controllers\\' . $pascal],
+            'vues' => 'views',
+            'dictionnaire' => 'dictionnaire.php',
+            'migrations' => 'migrations',
+            'assets' => 'assets',
+            'menu' => [['cle' => $nom . '_titre', 'route' => $nom . '/index', 'permission' => $nom . '_lire']],
+            'permissions' => [$nom . '_lire', $nom . '_ecrire'],
+            'styles' => ['css/' . $nom . '.css'],
+            'acces_non_admin' => true,
+        ]]],
+    ];
+    file_put_contents($dossier . '/composer.json', json_encode($manifeste, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+    // controleur
+    file_put_contents($dossier . '/src/Controllers/' . $pascal . '.php', "<?php\n\ndeclare(strict_types=1);\n\nnamespace " . rtrim($ns, '\\') . "\Controllers;\n\nclass $pascal\n{\n    public function index(): void\n    {\n        vue('$nom/index');\n    }\n}\n");
+    // vue
+    file_put_contents($dossier . '/views/index.php', "<h1><?= laLang('{$nom}_titre') ?></h1>\n<p>Module $nom.</p>\n");
+    // dictionnaire
+    file_put_contents($dossier . '/dictionnaire.php', "<?php\n\nreturn [\n    '{$nom}_titre' => ['$pascal', '$pascal'],\n];\n");
+    // css
+    file_put_contents($dossier . '/assets/css/' . $nom . '.css', "/* $nom */\n");
+    // docs
+    file_put_contents($dossier . '/docs/README.md', "# Module $nom\n");
+    file_put_contents($dossier . '/docs/en/README.md', "# $pascal module\n");
+    echo "✓ Module scaffold créé dans $dossier\n";
+    echo "Ajoutez le chemin dans app/Modules.php ('chemins') puis : composer update, php mabika module:check\n";
+    exit(0);
+}
 if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], true)) {
     match ($action) {
         'particulier', 'run', 'app' => $getMigrator()->migrate('app'),
@@ -988,6 +1133,10 @@ if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], t
     echo "━━━ MabDJULU CLI v1.3 ━━━\n";
     echo "Initialisation :\n";
     echo "  php mabika init                 Générer .env et lancer les migrations du cœur\n";
+    echo "  php mabika reset                Supprimer la base puis réinitialiser
+";
+    echo "  php mabika doctor               Vérifier l'environnement
+";
     echo "Migrations:\n";
     echo "  php mabika migrate              Migrations du cœur (app/Perso/Database)\n";
     echo "  php mabika {app|particulier|run} Migrations de l'application (app/Database)\n";
@@ -1015,6 +1164,8 @@ if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], t
     echo "  php mabika create model:N       Créer un model\n";
     echo "  php mabika create view:N        Créer une vue (Views/nom/index.php)\n";
     echo "  php mabika create all:N         Créer contrôleur + model + vue\n";
+    echo "  php mabika create module:nom    Générer un module (scaffolding)
+";
     echo "Journaux (LogsPerso):\n";
     echo "  php mabika logs                 Lister les journaux par canal\n";
     echo "  php mabika logs:show [canal] [n] Afficher le journal du jour (n dernières lignes)\n";
@@ -1030,6 +1181,8 @@ if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], t
     echo "  lt                        Alias de logs:tail\n";
     echo "Sauvegarde :\n";
     echo "  php mabika db:backup [dest]  Sauvegarder les bases SQLite (VACUUM INTO)\n";
+    echo "  php mabika db:restore [fichier] Restaurer une base depuis une sauvegarde
+";
     echo "  php mabika db               Alias de db:backup\n";
     echo "Maintenance :\n";
     if (class_exists('App\\Database\\Tools\\SlugsCli')) {

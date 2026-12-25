@@ -59,3 +59,32 @@ jobs:
 
       - name: Vérifier les chiffres de la documentation
         run: php tools/verifier-chiffres-doc.php
+
+  smoke-install:
+    name: Smoke install
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, openssl, pdo_sqlite, sqlite3, zip
+          ini-values: date.timezone=UTC, memory_limit=512M
+
+      - name: Installer les dépendances
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Initialiser le projet
+        run: php mabika init
+
+      - name: Vérifier l'état
+        run: php mabika status
+
+      - name: Démarrer le serveur
+        run: |
+          php -S 127.0.0.1:8000 -t public public/index.php &
+          sleep 2
+          curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/ | grep -E "200|302"

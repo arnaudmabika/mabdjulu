@@ -44,6 +44,7 @@
         "lint": "php tools/lint.php",
         "analyse": "phpstan analyse --no-progress",
         "serve": "php -S 127.0.0.1:8000 -t public public/index.php",
+        "dev": ["php mabika init", "@serve"],
         "check": [
             "@lint",
             "@analyse",

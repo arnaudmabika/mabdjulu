@@ -20,7 +20,7 @@ namespace App;
 final class AppLanguage
 {
     /** Langues acceptées par l'application (alignées sur le dictionnaire). */
-    public const LANGUES = ['fr', 'en', 'us', 'es'];
+    public const LANGUES = ['fr', 'en', 'us', 'es', 'de', 'it', 'pt'];
 
     /**
      * Traductions de l'interface.
