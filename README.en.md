@@ -1,4 +1,4 @@
-# MabDJULU 1.0
+# MabDJULU 1.3
 
 MabDJULU is a lightweight generic PHP MVC framework (**PHP 8.2–8.6**):
 segment-based routing, middleware (security headers, CSRF, throttling,

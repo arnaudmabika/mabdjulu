@@ -22,6 +22,18 @@ $themeComplet = $assetExiste('vendors/styles/core.css');
 	<?php if ($assetExiste('css/theme.css')): ?>
 	<link rel="stylesheet" href="<?= $app->assets('css/theme.css'); ?>" />
 	<?php endif; ?>
+	<?php if (class_exists(\MabDJULU\ModuleKit\Registre::class)): ?>
+		<?php foreach (\MabDJULU\ModuleKit\Registre::obtenir()->styles() as $feuilleModule): ?>
+			<?php
+			// styles() renvoie « assets/modules/{nom}/... » : chemin relatif à public/.
+			$cheminModule = ltrim((string) $feuilleModule, '/');
+			$relatifAssets = str_starts_with($cheminModule, 'assets/') ? substr($cheminModule, 7) : $cheminModule;
+			?>
+			<?php if ($assetExiste($relatifAssets)): ?>
+	<link rel="stylesheet" href="<?= $app->assets($relatifAssets); ?>" />
+			<?php endif; ?>
+		<?php endforeach; ?>
+	<?php endif; ?>
 	<?php if (!$themeComplet): ?>
 	<!-- Styles de repli : le thème complet (vendors/styles) n'est pas installé. -->
 	<style>

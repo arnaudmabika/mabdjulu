@@ -46,6 +46,25 @@ if (hasFlash('erreur')) {
 						<span class="nav-link-text"><?= laLang('accueil'); ?></span>
 					</a>
 				</li>
+				<?php
+				// MabDJULU 1.3 : entrées de menu déclarées par les modules actifs.
+				if (class_exists(\MabDJULU\ModuleKit\Registre::class)) {
+					foreach (\MabDJULU\ModuleKit\Registre::obtenir()->menu() as $entreeModule) {
+						if (!$connecte && $pageLogin) {
+							continue;
+						}
+						$routeModule = strtolower((string) strtok($entreeModule['route'], '/'));
+						?>
+				<li class="nav-item <?= $classePage === $routeModule ? 'active' : ''; ?>">
+					<a class="nav-link" href="<?= $app->base_url($entreeModule['route']); ?>">
+						<i class="dw dw-menu"></i>
+						<span class="nav-link-text"><?= laLang($entreeModule['cle']); ?></span>
+					</a>
+				</li>
+				<?php
+					}
+				}
+				?>
 				<?php if ($connecte) { ?>
 				<li class="nav-item">
 					<form method="post" action="<?= $app->base_url('login/logout'); ?>" style="margin:0;">

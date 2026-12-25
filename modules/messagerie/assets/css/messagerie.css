@@ -1,0 +1,24 @@
+/* Module Messagerie — MabDJULU 1.3 (publié dans public/assets/modules/messagerie/css/) */
+
+.messagerie-module {
+	border-radius: 8px;
+}
+
+.messagerie-module .messagerie-form .form-control {
+	min-height: 32px;
+}
+
+.messagerie-module .messagerie-liste .table {
+	margin-bottom: 0;
+}
+
+.messagerie-module .messagerie-liste .table th {
+	font-size: .8rem;
+	text-transform: uppercase;
+	letter-spacing: .03em;
+	opacity: .75;
+}
+
+.messagerie-module .messagerie-liste .table td {
+	vertical-align: middle;
+}

@@ -11,6 +11,7 @@ namespace App\Perso;
  * base vient de .env, celle de l'application de AppConfigurations.
  */
 
+defined('MABDJULU_VERSION') || define('MABDJULU_VERSION', '1.3.0');
 defined('APP_NAMESPACE') || define('APP_NAMESPACE', 'App');
 defined('COMPOSER_PATH') || define('COMPOSER_PATH', dirname(__FILE__, 3) . '/vendor/autoload.php');
 

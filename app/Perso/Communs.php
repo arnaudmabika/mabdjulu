@@ -231,6 +231,13 @@ if (!function_exists('vue')) {
 		if (!file_exists($fichier_vue)) {
 			$fichier_vue = str_replace('.php', '_vue.php', $fichier_vue);
 			if (!file_exists($fichier_vue)) {
+				// MabDJULU 1.3 : vue fournie par un module actif (module/chemin).
+				if (class_exists(\MabDJULU\ModuleKit\Registre::class) && $lien !== "") {
+					$vueModule = \MabDJULU\ModuleKit\Registre::obtenir()->resoudreVue($lien);
+					if ($vueModule !== null) {
+						return require $vueModule;
+					}
+				}
 				$type_erreur = (is_array($donnees) && isset($donnees['type_erreur']))
 					? (string) $donnees['type_erreur']
 					: "Fichier vue introuvable!";

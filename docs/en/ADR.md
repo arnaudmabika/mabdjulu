@@ -129,3 +129,19 @@
   roles are not checked by the pipeline. Explicit CORE checks (`exigerRole()`,
   `exigerPermission()`, etc.) remain available for applications that call them
   on purpose.
+
+## ADR-014 — External modules (MabDJULU 1.3, kit v2)
+
+- **Context**: MabDJULU applications must be able to add features through
+  Composer packages without changing CORE or initial files, while keeping
+  Bootstrap 5, HTMX and CSS as the interface base.
+- **Decision**: add an `extra.mabdjulu.module` manifest (`type:
+  mabdjulu-module` package), a registry that discovers installed modules and
+  `app/Modules.php`, and extension points in `Language` (prefixed FR/EN
+  dictionaries), `vue()` (views), `BaseControllers::go()` (controllers),
+  `mabika` (`module:{name}` migrations), `menus.php` (menu), `header.php`
+  (published styles) and `AuthorizationService` (`acces_non_admin`). Assets are
+  published to `public/assets/modules/{name}/` by explicit
+  `php mabika module:*` commands; no Composer plugin runs code.
+- **Consequence**: version 1.3.0 hosts v2 modules. A module dictionary never
+  overrides `AppLanguage::TRADUCTIONS`. See `docs/en/MODULES.md`.

@@ -1,9 +1,11 @@
-# MabDJULU 1.0
+# MabDJULU 1.3
 
 Framework PHP MVC léger et générique (PHP 8.2–8.6) : routage par segments,
 middlewares (sécurité, CSRF, throttle, authentification), formulaire et
 validation, Query Builder multi-dialecte, sessions, cache, logs, migrations,
-CLI `mabika`, ponts PSR-7/11/15/17 et mode worker FrankenPHP.
+CLI `mabika`, ponts PSR-7/11/15/17, mode worker FrankenPHP et modules externes
+Composer (kit v2, Bootstrap 5 + HTMX + CSS, dictionnaires FR/EN). Voir
+[docs/MODULES.md](docs/MODULES.md).
 
 ## Démarrage rapide
 

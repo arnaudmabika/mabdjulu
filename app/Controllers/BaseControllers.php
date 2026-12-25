@@ -122,7 +122,13 @@ class BaseControllers extends RouteurPerso implements \App\Extras\Http\RouteCont
      */
     protected function go(): mixed
     {
-        $classe = '\\App\\Controllers\\' . ucfirst($this->formatControleur());
+        $controleur = $this->formatControleur();
+        $classe = null;
+        if (class_exists(\MabDJULU\ModuleKit\Registre::class)) {
+            // MabDJULU 1.3 : contrôleur fourni par un module actif.
+            $classe = \MabDJULU\ModuleKit\Registre::obtenir()->resoudreControleur($controleur);
+        }
+        $classe ??= '\\App\\Controllers\\' . ucfirst($controleur);
         $methode = $this->methode();
 
         if (!class_exists($classe)) {

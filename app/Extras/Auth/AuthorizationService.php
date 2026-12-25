@@ -43,7 +43,18 @@ final class AuthorizationService
     {
         return $this->estDeconnexion($classe, $methode)
             || $this->accesNonAdminAutorise($classe, $methode)
-            || $this->estDashboard($classe);
+            || $this->estDashboard($classe)
+            || $this->moduleAccessible($classe);
+    }
+
+    /** Contrôleur de module ouvert aux comptes non administrateurs (manifeste). */
+    private function moduleAccessible(string $classe): bool
+    {
+        if (!class_exists(\MabDJULU\ModuleKit\Registre::class)) {
+            return false;
+        }
+
+        return \MabDJULU\ModuleKit\Registre::obtenir()->accesNonAdmin($classe);
     }
 
     /** Une route publique déjà connectée doit-elle renvoyer au tableau de bord ? */

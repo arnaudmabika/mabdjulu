@@ -1,6 +1,31 @@
 # Journal des changements
 
-## [Unreleased]
+## [1.3.0] - 2026-12-25
+
+### Modules externes (kit v2)
+
+- Nouveau kit `mabdjulu/module-kit` v2 (`packages/module-kit/`) : manifeste
+  `extra.mabdjulu.module`, registre des modules actifs, validation
+  (`php mabika module:check`), publication des assets dans
+  `public/assets/modules/{nom}/` (`module:install`, `module:update`,
+  `module:remove`).
+- Dictionnaires de modules jumelés FR/EN : préfixe `{nom}_` obligatoire,
+  fusion dans `Language` sans écraser `AppLanguage::TRADUCTIONS`,
+  `TranslatorInterface::ajouterDictionnaire()`.
+- Résolution des vues (`vue('module/chemin')`) et des contrôleurs de modules
+  depuis `BaseControllers::go()` ; entrées de menu des modules dans
+  `app/Views/includes/menus.php` ; feuilles de style déclarées liées par
+  `header.php`.
+- Migrations de modules : `php mabika module:migrate [nom]` (groupe
+  `module:{nom}` dans la table `migrations`).
+- Accès non administrateur opt-in par module (`acces_non_admin`).
+- Découverte automatique des paquets Composer `type: mabdjulu-module` et
+  configuration `app/Modules.php` (`chemins`, `desactiver`).
+- Module pilote `mabdjulu/messagerie` v2 (`modules/messagerie/`) : Bootstrap 5,
+  HTMX, CSS, dictionnaire FR/EN, migration `messages`, documentation FR/EN.
+- Documentation : `docs/MODULES.md`, `docs/en/MODULES.md`, ADR-014 ; CLI
+  `mabika` en v1.3 ; constante `MABDJULU_VERSION` = `1.3.0`.
+- Tests : `tests/ModulesTest.php`.
 
 ### Compatibilité PHP 8.6
 

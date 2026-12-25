@@ -44,6 +44,31 @@ class Language implements \App\Extras\Services\TranslatorInterface
     public function __construct()
     {
         $this->generalite = AppLanguage::TRADUCTIONS;
+        if (class_exists(\MabDJULU\ModuleKit\Registre::class)) {
+            try {
+                // Les clés de l'application gardent la priorité en cas de collision.
+                $this->generalite += \MabDJULU\ModuleKit\Registre::obtenir()->dictionnaire();
+            } catch (\Throwable) {
+                // Un module défaillant ne doit pas bloquer l'affichage de l'interface.
+            }
+        }
+    }
+
+    /**
+     * Ajoute des traductions (modules, extensions) sans écraser l'existant.
+     *
+     * @param array<string, list<string>> $entrees
+     */
+    public function ajouterDictionnaire(array $entrees): void
+    {
+        foreach ($entrees as $cle => $traductions) {
+            $cle = strtolower((string) $cle);
+            if (!isset($this->generalite[$cle]) && is_array($traductions)) {
+                /** @var list<string> $liste */
+                $liste = array_values(array_map(static fn (mixed $v): string => (string) $v, $traductions));
+                $this->generalite[$cle] = $liste;
+            }
+        }
     }
 
     /**

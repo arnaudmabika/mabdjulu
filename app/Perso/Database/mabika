@@ -51,29 +51,72 @@ class Migrator
         $this->ensureTrackingTable($this->db, $this->seedsTable);
     }
 
+    /**
+     * Groupes de migrations des modules actifs (MabDJULU 1.3).
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    private function groupesModules(): array
+    {
+        if (!class_exists(\MabDJULU\ModuleKit\Registre::class)) {
+            return [];
+        }
+        try {
+            $registre = \MabDJULU\ModuleKit\Registre::obtenir();
+        } catch (\Throwable) {
+            return [];
+        }
+        $groupes = [];
+        foreach ($registre->migrations() as $nom => $info) {
+            $groupes['module:' . $nom] = [$info['namespace'], 'module ' . $nom, $info['chemin']];
+        }
+
+        return $groupes;
+    }
+
     /** Normalise un nom de groupe (alias, casse). */
     private function groupe(string $group): string
     {
-        return self::ALIAS_GROUPES[strtolower($group)] ?? 'core';
+        $g = strtolower(trim($group));
+        if (isset(self::ALIAS_GROUPES[$g])) {
+            return self::ALIAS_GROUPES[$g];
+        }
+        if ($g === 'modules' || isset(self::GROUPES[$g]) || isset($this->groupesModules()[$g])) {
+            return $g;
+        }
+
+        return 'core';
     }
 
     /** Dossier absolu des fichiers d'un groupe. */
     private function chemin(string $groupe): string
     {
-        return $groupe === 'app'
-            ? dirname(__DIR__, 2) . '/Database/Migrations'
-            : __DIR__ . '/Migrations/data';
+        if (isset(self::GROUPES[$groupe])) {
+            return $groupe === 'app'
+                ? dirname(__DIR__, 2) . '/Database/Migrations'
+                : __DIR__ . '/Migrations/data';
+        }
+
+        return $this->groupesModules()[$groupe][2] ?? __DIR__ . '/Migrations/data';
     }
 
     /** Namespace PHP des migrations d'un groupe. */
     private function namespaceGroupe(string $groupe): string
     {
-        return self::GROUPES[$groupe][0];
+        if (isset(self::GROUPES[$groupe])) {
+            return self::GROUPES[$groupe][0];
+        }
+
+        return $this->groupesModules()[$groupe][0] ?? self::GROUPES['core'][0];
     }
 
     private function libelle(string $groupe): string
     {
-        return self::GROUPES[$groupe][1];
+        if (isset(self::GROUPES[$groupe])) {
+            return self::GROUPES[$groupe][1];
+        }
+
+        return $this->groupesModules()[$groupe][1] ?? self::GROUPES['core'][1];
     }
 
     private function ensureTrackingTable(\PDO $pdo, string $table): void
@@ -97,6 +140,18 @@ class Migrator
     public function migrate(string $group = 'core'): int
     {
         $groupe = $this->groupe($group);
+        if ($groupe === 'modules') {
+            $modules = $this->groupesModules();
+            if ($modules === []) {
+                echo "ℹ Aucun module actif.\n";
+                return 0;
+            }
+            $total = 0;
+            foreach (array_keys($modules) as $groupeModule) {
+                $total += $this->migrate($groupeModule);
+            }
+            return $total;
+        }
         $path = $this->chemin($groupe);
         $namespace = $this->namespaceGroupe($groupe);
         $label = $this->libelle($groupe);
@@ -798,6 +853,19 @@ if ($action === 'logs' || str_starts_with($action, 'logs:')) {
     exit(0);
 }
 
+// Modules (MabDJULU 1.3) : commandes explicites module:*.
+if ($action === 'module' || str_starts_with($action, 'module:')) {
+    $sous = $action === 'module' ? '' : substr($action, 7);
+    if ($sous === 'migrate') {
+        $nom = strtolower(trim($argv[2] ?? ''));
+        $groupe = $nom === '' ? 'modules' : 'module:' . $nom;
+        $getMigrator()->migrate($groupe);
+        exit(0);
+    }
+    $cliModules = new \MabDJULU\ModuleKit\CliModules();
+    exit($cliModules->executer($sous, array_slice($argv, 2)));
+}
+
 if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], true)) {
     match ($action) {
         'particulier', 'run', 'app' => $getMigrator()->migrate('app'),
@@ -851,7 +919,7 @@ if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], t
         (new $classeSlugs($apply))->run($racines);
     }
 } else {
-    echo "━━━ MabDJULU CLI v1.0 ━━━\n";
+    echo "━━━ MabDJULU CLI v1.3 ━━━\n";
     echo "Initialisation :\n";
     echo "  php mabika init                 Préparer un projet vierge (sans tables métier)\n";
     echo "Migrations:\n";
@@ -865,6 +933,13 @@ if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], t
     echo "  php mabika freshall             Tout fresh\n";
     echo "  php mabika status               État des migrations\n";
     echo "  php mabika create migration:N   Créer une migration d'application\n";
+    echo "Modules (kit v2) :\n";
+    echo "  php mabika module:list          Lister les modules actifs\n";
+    echo "  php mabika module:check         Vérifier manifestes et dictionnaires\n";
+    echo "  php mabika module:install {nom} Publier les assets dans public/assets/modules/{nom}\n";
+    echo "  php mabika module:update {nom}  Republier les assets\n";
+    echo "  php mabika module:migrate [nom] Appliquer les migrations des modules\n";
+    echo "  php mabika module:remove {nom}  Retirer les assets publiés\n";
     echo "Seeders:\n";
     echo "  php mabika seed                 Exécuter tous les seeders\n";
     echo "  php mabika seed:Nom             Exécuter un seeder spécifique\n";
