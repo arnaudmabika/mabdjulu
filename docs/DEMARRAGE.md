@@ -14,7 +14,7 @@ d'URL, middlewares, formulaires, validation, Query Builder, migrations et CLI.
 ```bash
 composer install
 cp .env.example .env        # si le fichier modèle est présent
-php mabika init             # dossiers applicatifs, aucune table métier
+php mabika init             # génère .env et lance les migrations du cœur
 php mabika status           # état des migrations cœur et application
 php mabika migrate          # applique les migrations du cœur
 composer serve              # http://127.0.0.1:8000
@@ -29,7 +29,7 @@ composer serve              # http://127.0.0.1:8000
 | `composer test` | suite PHPUnit |
 | `composer check` | lint + analyse + tests |
 | `composer worker` | lance FrankenPHP en mode worker (`public/worker.php`) |
-| `php mabika init` | prépare les dossiers d'un projet vierge, sans table métier |
+| `php mabika init` | génère .env (secrets inclus) et migre le cœur |
 | `php mabika status` | état des migrations |
 | `php tools/coverage-threshold.php build/coverage/clover.xml 40` | vérifie le seuil de couverture en CI |
 | `php mabika make:migration nom` | nouvelle migration cœur |

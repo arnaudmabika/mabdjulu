@@ -1,5 +1,19 @@
 # Journal des changements
 
+## [1.3.2] - 2026-12-25
+
+### Installation
+
+- `php mabika init` génère désormais `.env` à partir de `.env.example` s'il
+  est absent, remplit les secrets manquants (mots de passe seed,
+  `DB_CRYPT_KEY`) par des valeurs aléatoires, puis lance les migrations du
+  cœur. `composer create-project mabika/mabdjulu` fonctionne de bout en bout
+  sans mot de passe manquant.
+- `composer.json` : ajout du hook `post-create-project-cmd` qui lance
+  `php mabika init`.
+- Documentation et aide CLI mises à jour.
+- Version `MABDJULU_VERSION` = `1.3.2`.
+
 ## [1.3.1] - 2026-12-25
 
 ### Nettoyage

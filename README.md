@@ -11,8 +11,8 @@ Composer (kit v2, Bootstrap 5 + HTMX + CSS, dictionnaires FR/EN). Voir
 
 ```bash
 composer install
+php mabika init             # génère .env (secrets) et migre le cœur
 php mabika status
-php mabika migrate
 composer serve          # http://127.0.0.1:8000
 ```
 

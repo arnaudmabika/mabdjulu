@@ -821,11 +821,77 @@ if ($action === 'init') {
             mkdir($dossier, 0755, true);
         }
     }
-    echo "Projet MabDJULU initialisé (dossiers applicatifs prêts, aucune table métier).\n";
-    echo "Étapes suivantes :\n";
-    echo "  php mabika migrate          migrations du cœur (users, connexions)\n";
+
+    // Génération du fichier .env à partir du modèle si absent.
+    $fichierEnv = $racine . '/.env';
+    $fichierModele = $racine . '/.env.example';
+    $envCree = false;
+    if (!is_file($fichierEnv) && is_file($fichierModele)) {
+        copy($fichierModele, $fichierEnv);
+        $envCree = true;
+    }
+
+    // Remplir les secrets manquants par des valeurs générées.
+    $secrets = [
+        'SEED_PROGRAMMEUR_PASSWORD' => bin2hex(random_bytes(12)),
+        'SEED_ADMIN_PASSWORD'       => bin2hex(random_bytes(12)),
+        'SEED_INVITE_PASSWORD'      => bin2hex(random_bytes(12)),
+        'DB_CRYPT_KEY'              => bin2hex(random_bytes(32)),
+    ];
+    $secretsGeneres = false;
+    if (is_file($fichierEnv)) {
+        $lignes = file($fichierEnv, FILE_IGNORE_NEW_LINES);
+        if ($lignes === false) {
+            $lignes = [];
+        }
+        $modifie = false;
+        foreach ($secrets as $cle => $valeur) {
+            $trouve = false;
+            foreach ($lignes as $i => $ligne) {
+                if (preg_match('/^\s*' . preg_quote($cle, '/') . '\s*=/', $ligne)) {
+                    $trouve = true;
+                    if (trim(substr($ligne, strpos($ligne, '=') + 1)) === '') {
+                        $lignes[$i] = $cle . '=' . $valeur;
+                        $modifie = true;
+                    }
+                    break;
+                }
+            }
+            if (!$trouve) {
+                $lignes[] = $cle . '=' . $valeur;
+                $modifie = true;
+            }
+        }
+        if ($modifie) {
+            file_put_contents($fichierEnv, implode("\n", $lignes) . "\n");
+            $secretsGeneres = true;
+        }
+    }
+
+    // Lancer les migrations du cœur (aucun echo avant : Configs.php sensible aux headers).
+    $resultatMigration = null;
+    try {
+        $resultatMigration = $getMigrator()->migrate('core');
+    } catch (\Throwable $e) {
+        $resultatMigration = $e->getMessage();
+    }
+
+    // Maintenant on peut afficher.
+    if ($envCree) {
+        echo "✓ .env créé à partir de .env.example\n";
+    }
+    if ($secretsGeneres) {
+        echo "✓ Secrets générés dans .env (mots de passe seed, clé de chiffrement)\n";
+    }
+    echo "Projet MabDJULU initialisé (dossiers applicatifs prêts).\n";
+    if (is_string($resultatMigration)) {
+        echo "✗ Migration échouée : " . $resultatMigration . "\n";
+        echo "  Vérifiez .env puis relancez : php mabika migrate\n";
+    }
+    echo "\nÉtapes suivantes :\n";
     echo "  php mabika status           état des migrations\n";
     echo "  php mabika create all:Nom    contrôleur + modèle + vue\n";
+    echo "  composer serve              http://127.0.0.1:8000\n";
     exit(0);
 }
 
@@ -921,7 +987,7 @@ if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], t
 } else {
     echo "━━━ MabDJULU CLI v1.3 ━━━\n";
     echo "Initialisation :\n";
-    echo "  php mabika init                 Préparer un projet vierge (sans tables métier)\n";
+    echo "  php mabika init                 Générer .env et lancer les migrations du cœur\n";
     echo "Migrations:\n";
     echo "  php mabika migrate              Migrations du cœur (app/Perso/Database)\n";
     echo "  php mabika {app|particulier|run} Migrations de l'application (app/Database)\n";

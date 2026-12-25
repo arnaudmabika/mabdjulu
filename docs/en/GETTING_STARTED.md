@@ -13,7 +13,7 @@ middleware, forms, validation, Query Builder, migrations and a CLI.
 ```bash
 composer install
 cp .env.example .env        # if the template is present
-php mabika init             # application folders, no business tables
+php mabika init             # generate .env and run core migrations
 php mabika status           # core and application migration status
 php mabika migrate          # apply core migrations
 composer serve              # http://127.0.0.1:8000
@@ -28,7 +28,7 @@ composer serve              # http://127.0.0.1:8000
 | `composer test` | PHPUnit suite |
 | `composer check` | lint + analyse + tests |
 | `composer worker` | start FrankenPHP worker mode (`public/worker.php`) |
-| `php mabika init` | prepare folders for a blank project, no business tables |
+| `php mabika init` | generate .env (with secrets) and migrate core |
 | `php mabika status` | migration status |
 | `php tools/coverage-threshold.php build/coverage/clover.xml 40` | CI coverage threshold check |
 | `php mabika make:migration name` | create a core migration |

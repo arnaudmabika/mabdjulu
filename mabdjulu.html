@@ -206,11 +206,9 @@ PHPStan niveau 8 sans erreur, lint OK et <code>php mabika status</code> OK.</div
 <pre><code># 1. Dépendances de développement
 composer install
 
-# 2. Configuration locale (Windows : Copy-Item .env.example .env)
-cp .env.example .env
-
-# 3. Dossiers applicatifs, sans table métier
+# 2. Init (génère .env avec secrets et migre le cœur)
 php mabika init
+
 
 # 4. État et schéma du cœur (users, connexions)
 php mabika status
@@ -1504,7 +1502,7 @@ annulent l'état unique en attente.</p>
 <table>
   <thead><tr><th>Commande</th><th>Effet</th></tr></thead>
   <tbody>
-    <tr><td><code>php mabika init</code></td><td>Prépare les dossiers d’un projet vierge (<code>app/Database/Migrations</code>, <code>writable/*</code>), sans table métier.</td></tr>
+    <tr><td><code>php mabika init</code></td><td>Génère `.env` (mots de passe seed, clé de chiffrement) et lance les migrations du cœur.</td></tr>
     <tr><td><code>php mabika migrate</code></td><td>Migrations du cœur.</td></tr>
     <tr><td><code>php mabika app</code> (alias <code>particulier</code>, <code>run</code>)</td><td>Migrations de l’application.</td></tr>
     <tr><td><code>php mabika all</code></td><td>Toutes les migrations (cœur + application).</td></tr>

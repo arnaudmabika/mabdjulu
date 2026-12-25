@@ -15,8 +15,7 @@ FrankenPHP worker mode.
 
 ```bash
 composer install
-cp .env.example .env        # if the template is present
-php mabika init             # application folders, no business tables
+php mabika init             # generates .env with secrets and runs core migrations
 php mabika status           # core and application migration status
 php mabika migrate          # apply core migrations
 composer serve              # http://127.0.0.1:8000

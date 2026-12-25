@@ -75,9 +75,9 @@
 
 ## ADR-009 — First `mabika init` command
 
-- **Decision**: `php mabika init` prepares folders for a blank project
-  (`app/Database/Migrations`, `writable/*`), with no table or business
-  migration.
+- **Decision**: `php mabika init` creates the application folders,
+  generates `.env` with random secrets (seed passwords, encryption key) when
+  they are missing, then runs the core migrations.
 
 ## ADR-010 — PHPStan on all `app/`, without a baseline (1.0)
 

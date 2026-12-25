@@ -37,6 +37,9 @@
         "sort-packages": true
     },
     "scripts": {
+        "post-create-project-cmd": [
+            "php mabika init"
+        ],
         "test": "phpunit",
         "lint": "php tools/lint.php",
         "analyse": "phpstan analyse --no-progress",
