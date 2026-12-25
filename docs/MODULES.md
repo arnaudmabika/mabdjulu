@@ -84,7 +84,7 @@ return [
 | Assets | `public/assets/modules/{nom}/`, publiés par `module:install` / `module:update` |
 | Menu | `app/Views/includes/menus.php` boucle sur les entrées des modules |
 | Accès | `acces_non_admin: true` ouvre les routes du module aux comptes non administrateurs |
-| Modèles | les modèles du module vont dans `src/Models/` (étendent `ModeleBase`) |
+| Modèles | les modèles du module vont dans `src/Models/` (étendent `BaseModels`) |
 | Événements | `App\Extras\EventDispatcher` : `on()`, `off()`, `dispatch()` ; événements cœur : `auth.login`, `auth.login.failed`, `http.error` |
 | CSS/JS | `styles` et `scripts` déclarés sont liés par `header.php` si les fichiers publiés existent |
 
