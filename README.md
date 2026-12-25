@@ -9,6 +9,16 @@ Composer (kit v2, Bootstrap 5 + HTMX + CSS, dictionnaires FR/EN). Voir
 
 ## Démarrage rapide
 
+Installation dans un nouveau dossier :
+
+```bash
+composer create-project mabika/mabdjulu mon-blog
+cd mon-blog
+composer serve          # http://127.0.0.1:8000
+```
+
+Ou dans un dépôt existant :
+
 ```bash
 composer install
 php mabika init             # génère .env (secrets) et migre le cœur

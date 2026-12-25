@@ -12,11 +12,15 @@ d'URL, middlewares, formulaires, validation, Query Builder, migrations et CLI.
 ## Installation et démarrage
 
 ```bash
+# Installation dans un nouveau dossier :
+composer create-project mabika/mabdjulu mon-blog
+cd mon-blog
+composer serve              # http://127.0.0.1:8000
+
+# Ou dans un dépôt existant :
 composer install
-cp .env.example .env        # si le fichier modèle est présent
 php mabika init             # génère .env et lance les migrations du cœur
 php mabika status           # état des migrations cœur et application
-php mabika migrate          # applique les migrations du cœur
 composer serve              # http://127.0.0.1:8000
 ```
 

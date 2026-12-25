@@ -203,18 +203,15 @@ PHPStan niveau 8 sans erreur, lint OK et <code>php mabika status</code> OK.</div
 </ul>
 
 <h2>2.2 Installer et lancer</h2>
-<pre><code># 1. Dépendances de développement
+<pre><code># Installation dans un nouveau dossier :
+composer create-project mabika/mabdjulu mon-blog
+cd mon-blog
+composer serve
+
+# Ou dans un dépôt existant :
 composer install
-
-# 2. Init (génère .env avec secrets et migre le cœur)
-php mabika init
-
-
-# 4. État et schéma du cœur (users, connexions)
+php mabika init             # génère .env (secrets) et migre le cœur
 php mabika status
-php mabika migrate
-
-# 5. Serveur de développement
 composer serve
 # ou : php -S 127.0.0.1:8000 -t public public/index.php</code></pre>
 <p>Ouvrez <code>http://127.0.0.1:8000</code>. La page d’accueil redirige vers

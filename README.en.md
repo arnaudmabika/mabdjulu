@@ -14,10 +14,17 @@ FrankenPHP worker mode.
 ## Quick start
 
 ```bash
+composer create-project mabika/mabdjulu mon-blog
+cd mon-blog
+composer serve              # http://127.0.0.1:8000
+```
+
+Or in an existing repository:
+
+```bash
 composer install
 php mabika init             # generates .env with secrets and runs core migrations
 php mabika status           # core and application migration status
-php mabika migrate          # apply core migrations
 composer serve              # http://127.0.0.1:8000
 ```
 

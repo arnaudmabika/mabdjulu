@@ -11,11 +11,15 @@ middleware, forms, validation, Query Builder, migrations and a CLI.
 ## Install and run
 
 ```bash
+# Install in a new folder:
+composer create-project mabika/mabdjulu mon-blog
+cd mon-blog
+composer serve              # http://127.0.0.1:8000
+
+# Or in an existing repository:
 composer install
-cp .env.example .env        # if the template is present
 php mabika init             # generate .env and run core migrations
 php mabika status           # core and application migration status
-php mabika migrate          # apply core migrations
 composer serve              # http://127.0.0.1:8000
 ```
 
