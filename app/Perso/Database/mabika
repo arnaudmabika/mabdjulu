@@ -842,9 +842,20 @@ $getMigrator = static function () use (&$migrator): Migrator {
 // Réinitialisation : suppression de la base puis init.
 if ($action === 'reset') {
     $racineReset = dirname(__FILE__, 4);
-    $dbFile = $racineReset . '/writable/tmp/MABDJULU/mabdjulu.db';
-    foreach ([$dbFile, $dbFile . '-wal', $dbFile . '-shm', $dbFile . '-journal'] as $f) {
-        if (is_file($f)) { @unlink($f); }
+    $dossierBases = $racineReset . '/writable/tmp/MABDJULU';
+    if (is_dir($dossierBases)) {
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dossierBases, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($it as $fichier) {
+            if ($fichier->isFile()) {
+                $nom = $fichier->getFilename();
+                if (str_ends_with($nom, '.db') || str_ends_with($nom, '-wal') || str_ends_with($nom, '-shm') || str_ends_with($nom, '-journal')) {
+                    @unlink($fichier->getRealPath());
+                }
+            }
+        }
     }
     echo "✓ Base réinitialisée (fichiers supprimés)
 ";
@@ -954,7 +965,7 @@ if ($action === 'db:backup' || $action === 'db') {
 }
 
 if ($action === 'db:restore') {
-    (new DbCli())->restore($argv[2] ?? '');
+    (new DbCli())->restore(implode(' ', array_slice($argv, 2)));
     exit(0);
 }
 

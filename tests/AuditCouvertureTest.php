@@ -25,7 +25,6 @@ final class AuditCouvertureTest extends TestCase
         'Configs.php',              // bootstrap à effets de bord
         'Constantes.php',           // constantes chargées au bootstrap
         'index.html',               // protection de répertoire
-        'EventDispatcher.php',      // dispatcheur d'événements (utilitaire)
     ];
 
     /**

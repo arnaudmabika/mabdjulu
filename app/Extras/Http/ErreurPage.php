@@ -33,6 +33,8 @@ final class ErreurPage
             default => [500, $langue->laLang('erreur'), $langue->laLang('erreur_page_message_defaut')],
         };
 
+        \App\Extras\EventDispatcher::dispatch('http.error', ['type' => $type, 'statut' => $statut, 'contexte' => $contexte]);
+
         return [
             'statut' => $statut,
             'titre' => $titre,

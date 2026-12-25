@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Perso;
+namespace App\Extras;
 
 /**
  * Dispatcheur d'événements léger.

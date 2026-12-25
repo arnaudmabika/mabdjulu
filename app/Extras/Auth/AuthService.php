@@ -36,7 +36,13 @@ final class AuthService implements AuthInterface
      */
     public function authentifier(string $identifiant, string $motDePasse): array
     {
-        return $this->provider()->trouver($identifiant, $motDePasse);
+        $resultat = $this->provider()->trouver($identifiant, $motDePasse);
+        if (is_array($resultat) && ($resultat[0] ?? null) === true && isset($resultat[2]) && is_object($resultat[2])) {
+            \App\Extras\EventDispatcher::dispatch('auth.login', $resultat[2]);
+        } else {
+            \App\Extras\EventDispatcher::dispatch('auth.login.failed', $identifiant);
+        }
+        return $resultat;
     }
 
     /**
