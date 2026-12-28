@@ -8,6 +8,13 @@
   (`Documents.php`, `Dossiers.php`, `Document.php`, vues `documents/` et
   `dossiers/`) et remise à zéro générique de `app/Modules.php`.
 
+### Tests
+
+- Les tests des modules blog et utilisateurs utilisent des modules factices
+  internes (`tests/Fixtures/modules/`) au lieu des dépôts voisins : la suite
+  et le contrôle des chiffres de la documentation sont identiques partout
+  (564 tests, 3 486 assertions, 221 fichiers PHP).
+
 ### CLI
 
 - Nouvelle commande `php mabika serve [adresse]`, équivalente à
@@ -42,7 +49,7 @@
 - Ajout d'ADR-015 sur `App\Extras\EventDispatcher` (événements `auth.login`,
   `auth.login.failed`, `http.error`).
 - Commandes de migration corrigées (`create migration:Nom`) et compteurs du
-  guide HTML mis à jour (564 tests, 3 179 assertions, 214 fichiers PHP).
+  guide HTML mis à jour (564 tests, 3 486 assertions, 221 fichiers PHP).
 
 ## [1.3.3] - 2026-12-25
 

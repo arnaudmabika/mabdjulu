@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'blog_titre' => ['Blog', 'Blog'],
+    'blog_creer_titre' => ['Nouvel article', 'New post'],
+    'blog_creer' => ['Publier', 'Publish'],
+    'blog_titre_article' => ['Titre', 'Title'],
+    'blog_contenu' => ['Contenu', 'Content'],
+    'blog_statut' => ['Statut', 'Status'],
+    'blog_brouillon' => ['Brouillon', 'Draft'],
+    'blog_publie' => ['Publié', 'Published'],
+    'blog_par' => ['Par %s', 'By %s'],
+    'blog_modifier' => ['Modifier', 'Edit'],
+    'blog_supprimer' => ['Supprimer', 'Delete'],
+    'blog_aucun' => ['Aucun article.', 'No posts.'],
+    'blog_total' => ['Total : %s article(s)', 'Total: %s post(s)'],
+    'blog_modifier_titre' => ['Modifier un article', 'Edit a post'],
+    'blog_enregistrer' => ['Enregistrer', 'Save'],
+    'blog_retour' => ['Retour', 'Back'],
+    'blog_lire' => ['Lire', 'Read'],
+    'blog_erreur_champs' => ['Champs obligatoires manquants.', 'Required fields missing.'],
+    'blog_erreur_action' => ['Action impossible.', 'Action not possible.'],
+    'blog_erreur_introuvable' => ['Article introuvable.', 'Post not found.'],
+    'blog_cree' => ['Article créé.', 'Post created.'],
+    'blog_modifie' => ['Article modifié.', 'Post updated.'],
+    'blog_supprime' => ['Article supprimé.', 'Post deleted.'],
+];

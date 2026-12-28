@@ -14,7 +14,7 @@ final class BlogModuleTest extends TestCase
 
     protected function setUp(): void
     {
-        $dir = dirname(__DIR__, 2) . '/mabdjulu-mabjulu-blog';
+        $dir = __DIR__ . '/Fixtures/modules/blog';
         if (!is_dir($dir)) {
             $this->markTestSkipped('Module blog introuvable : ' . $dir);
         }

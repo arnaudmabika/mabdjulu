@@ -14,7 +14,7 @@ final class UtilisateursModuleTest extends TestCase
 
     protected function setUp(): void
     {
-        $dir = dirname(__DIR__, 2) . '/mabdjulu-mabjulu-utilisateurs';
+        $dir = __DIR__ . '/Fixtures/modules/utilisateurs';
         if (!is_dir($dir)) {
             $this->markTestSkipped('Module utilisateurs introuvable : ' . $dir);
         }
