@@ -60,7 +60,7 @@ if ($home === 'home') { // Linux
 } else { // Windows : les variables TEMP/APPDATA viennent déjà de $_SERVER
   arraySess([
     'TEMP'              => dirname(__FILE__, 3) . '/writable/tmp/',
-    'TEMP_MABDJULU'     => dirname(__FILE__, 3) . '/writable/tmp/MabDJULU/',
+    'TEMP_MABDJULU'     => dirname(__FILE__, 3) . '/writable/tmp/MABDJULU/',
   ]);
 }
 
