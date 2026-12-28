@@ -91,9 +91,14 @@ Between two requests, memory keeps in particular:
 - classes loaded by the autoloader;
 - environment variables loaded by `loadEnv()`;
 - static `LogsPerso` instances, the `CachePerso` index and the static PDO
-  connection of `SQLPerso`.
+  connection of `SQLPerso`;
+- the module registry (`MabDJULU\ModuleKit\Registre`) and its merged
+  dictionaries;
+- listeners registered in `App\Extras\EventDispatcher`.
 
-Do not store user- or request-specific data in custom static properties. If an
+Do not store user- or request-specific data in custom static properties. When
+installing, updating, disabling or changing the manifest of a module, restart
+the workers to reload the registry and classes. If an
 application switches database per request (multi-tenant), check the `SQLPerso`
 connection before relying on this cache.
 

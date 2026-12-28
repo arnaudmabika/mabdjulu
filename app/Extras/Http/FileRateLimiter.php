@@ -15,7 +15,7 @@ final class FileRateLimiter implements RateLimiterInterface
         ?string $repertoire = null,
         private int $fenetreSecondes = 60
     ) {
-        $this->repertoire = $repertoire ?? sys_get_temp_dir() . '/mabdjulu_throttle/';
+        $this->repertoire = $repertoire ?? dirname(__FILE__, 4) . '/writable/tmp/throttle/';
     }
 
     private function cle(string $identifiant): string
@@ -27,7 +27,11 @@ final class FileRateLimiter implements RateLimiterInterface
     {
         $cle = $this->cle($identifiant);
         if (!is_dir($this->repertoire)) {
-            @mkdir($this->repertoire, 0755, true);
+            @mkdir($this->repertoire, 0700, true);
+        }
+
+        if (is_link($cle)) {
+            return 0;
         }
 
         $poignee = @fopen($cle, 'c+');

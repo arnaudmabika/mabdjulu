@@ -1,5 +1,49 @@
 # Journal des changements
 
+## [Non publié] - 2026-12-28
+
+### Nettoyage
+
+- Suppression des fichiers de l'application de numérisation
+  (`Documents.php`, `Dossiers.php`, `Document.php`, vues `documents/` et
+  `dossiers/`) et remise à zéro générique de `app/Modules.php`.
+
+### CLI
+
+- Nouvelle commande `php mabika serve [adresse]`, équivalente à
+  `composer serve` : lance `php -S 127.0.0.1:8000 -t public public/index.php`
+  (adresse par défaut `127.0.0.1:8000`, personnalisable en argument).
+- L'aide CLI et les étapes suivant `php mabika init` mentionnent
+  `php mabika serve`.
+
+### Sécurité
+
+- Cookie de session en mode HTTPS : le drapeau `Secure` n'est plus activé
+  lorsque `$_SERVER['HTTPS']` vaut `off`.
+- `FileRateLimiter` stocke par défaut ses compteurs dans
+  `writable/tmp/throttle/` (dossier créé en 0700) au lieu du dossier
+  temporaire système partagé, et refuse les fichiers symboliques.
+
+### Documentation
+
+- Ajout de la méthode d'installation par clonage GitHub
+  (`git clone https://github.com/arnaudmabika/mabdjulu.git`) dans les guides
+  français et anglais, `mabdjulu.html` et `mabdjulu.pdf`.
+- Documentation actualisée sur tous les supports : `README.md`,
+  `README.en.md`, `docs/DEMARRAGE.md`, `docs/ARCHITECTURE.md`, `docs/ADR.md`,
+  `docs/MODULES.md`, `docs/WORKER.md`, guides anglais (`docs/en/*`),
+  `SECURITY.md`, `docs/en/SECURITY.md`, `packages/module-kit/README.md`,
+  `app/Extras/README.md`, `mabdjulu.html` et `mabdjulu.pdf`.
+- Nouvelle section d'intégration des modules : installation Composer,
+  `module:check`, publication des assets, migrations `module:{nom}`, routes,
+  menu, permissions et `acces_non_admin`, dictionnaires, vues, modèles,
+  événements, découverte via `app/Modules.php`, développement local avec
+  `create module:nom`, désactivation et désinstallation.
+- Ajout d'ADR-015 sur `App\Extras\EventDispatcher` (événements `auth.login`,
+  `auth.login.failed`, `http.error`).
+- Commandes de migration corrigées (`create migration:Nom`) et compteurs du
+  guide HTML mis à jour (564 tests, 3 486 assertions, 214 fichiers PHP).
+
 ## [1.3.3] - 2026-12-25
 
 ### CLI et outillage
@@ -9,8 +53,8 @@
 - `php mabika reset` : supprime la base puis reinitialise.
 - `php mabika db:restore [fichier]` : restauration depuis une sauvegarde.
 - `php mabika create module:nom` : generation d'un module (scaffolding).
-- `php mabika module:search [terme]` : recherche de modules sur Packagist.
-- Dispatcheur d'evenements leger (App\Perso\EventDispatcher).
+- `php mabika module:list`, `module:check`, `module:install`, `module:update`, `module:migrate`, `module:remove` : gestion des modules (kit v2).
+- Dispatcheur d'evenements leger (App\Extras\EventDispatcher).
 - Script `composer dev` (init + serve).
 - Job CI de fumee d'installation.
 - Support de langues supplementaires (de, it, pt).

@@ -23,6 +23,20 @@ final class MabikaNouvellesCommandesTest extends TestCase
         $this->assertStringContainsString('Tout est prêt', $texte);
     }
 
+    public function testServeRefuseUneAdresseInvalide(): void
+    {
+        [$code, $texte] = $this->execCli('serve adresse-invalide');
+        $this->assertSame(1, $code, $texte);
+        $this->assertStringContainsString('Adresse invalide', $texte);
+    }
+
+    public function testHelpMentionneServe(): void
+    {
+        [$code, $texte] = $this->execCli('help');
+        $this->assertSame(0, $code, $texte);
+        $this->assertStringContainsString('php mabika serve', $texte);
+    }
+
     public function testDbRestoreSansArgumentListe(): void
     {
         [$code, $texte] = $this->execCli('db:restore');

@@ -135,12 +135,35 @@
   Composer packages without changing CORE or initial files, while keeping
   Bootstrap 5, HTMX and CSS as the interface base.
 - **Decision**: add an `extra.mabdjulu.module` manifest (`type:
-  mabdjulu-module` package), a registry that discovers installed modules and
-  `app/Modules.php`, and extension points in `Language` (prefixed FR/EN
-  dictionaries), `vue()` (views), `BaseControllers::go()` (controllers),
-  `mabika` (`module:{name}` migrations), `menus.php` (menu), `header.php`
-  (published styles) and `AuthorizationService` (`acces_non_admin`). Assets are
-  published to `public/assets/modules/{name}/` by explicit
-  `php mabika module:*` commands; no Composer plugin runs code.
-- **Consequence**: version 1.3.0 hosts v2 modules. A module dictionary never
-  overrides `AppLanguage::TRADUCTIONS`. See `docs/en/MODULES.md`.
+  mabdjulu-module` package), a validating `Module` class and a `Registre`
+  that discovers installed packages (`installed.json`) and paths from
+  `app/Modules.php` (`chemins`, `desactiver`). Extension points are
+  `Language` (FR/EN dictionaries prefixed `{name}_`), `vue()` (views
+  `{name}/path`), `BaseControllers::go()` (controllers), `mabika`
+  (`module:{name}` migrations), `menus.php` (menu), `header.php` (published
+  styles), `AuthorizationService` (`acces_non_admin`) and
+  `App\Extras\EventDispatcher` (events). Models follow the `src/Models/`
+  convention (extending `BaseModels`) and services `src/Services/`. Assets
+  are published to `public/assets/modules/{name}/` by the explicit
+  `php mabika module:install|update|remove` commands; `module:check`
+  validates manifests; no Composer plugin runs code at install time.
+- **Consequence**: version 1.3 hosts v2 modules. A module dictionary never
+  overrides `AppLanguage::TRADUCTIONS`. Module tables remain in the database
+  after `module:remove`; the full integration workflow (install, assets,
+  migrations, routes, permissions, events, local development) is described in
+  `docs/en/MODULES.md` and `docs/MODULES.md`.
+
+## ADR-015 — Application events without changing the CORE
+
+- **Context**: applications and modules must be able to react to framework
+  actions (login, HTTP error) without modifying `app/Perso/`.
+- **Decision**: provide `App\Extras\EventDispatcher` with static listeners
+  per event name: `on()`, `off()`, `dispatch()`, `ecouteurs()`,
+  `reinitialiser()`. The dispatcher emits `auth.login` (user object),
+  `auth.login.failed` (identifier) and `http.error` (`type`, `statut`,
+  `contexte`). A listener that throws is ignored; the others keep running.
+  There is no automatic module boot hook: listeners are registered in
+  `app/Common.php` or by a service called by the application.
+- **Consequence**: modules stay decoupled from CORE and can extend behaviour
+  through events. In worker mode, registered listeners remain in memory between
+  requests: do not store user- or request-specific data in them.

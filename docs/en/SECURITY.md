@@ -44,12 +44,18 @@ In scope:
 - `app/Extras/` services: authentication, authorization, storage, Redis cache,
   database, uploads, PSR bridges;
 - the worker entry point `public/worker.php` and state reset between requests;
+- the module kit `packages/module-kit/` and manifest validation
+  (`module:check`, paths contained in the package);
 - dependencies declared in `composer.json` (also report upstream to the
   affected project).
 
 Out of scope:
 
 - applications built with MabDJULU and their business code;
+- third-party module code: modules are Composer packages running with the
+  application's privileges and should only be installed from trusted
+  publishers and reviewed (manifest, controllers, migrations); vulnerabilities
+  specific to a module should be reported to its publisher;
 - deployment misconfiguration (`APP_DEBUG=true` in production, exposed
   `writable/`, secrets committed to the repository);
 - outdated PHP or web-server versions;
@@ -75,6 +81,26 @@ Out of scope:
   keep `--watch` for development only;
 - do not store objects whose destructor produces output or sets headers in
   `$_SESSION` (FrankenPHP worker-mode recommendation).
+
+## Third-party modules
+
+- Install only modules whose code and publisher you have reviewed: a module
+  runs in the application PHP process with the same access (database,
+  `writable/`, `public/`).
+- Run `php mabika module:check` before `module:install` and `module:migrate`;
+  fix every manifest or dictionary violation.
+- Review declared permissions and `acces_non_admin`: when `false` the module is
+  restricted to administrators; the controller must also enforce
+  `refuserSiNonAdmin()` or `exigerPermission()` for sensitive actions.
+- The CSRF token stays mandatory in every mutating module form (`le__csrf`) and
+  in the `X-CSRF-Token` header for HTMX. Do not add module routes to
+  `CSRF_EXEMPTIONS`.
+- Assets published under `public/assets/modules/{name}/` are public: never put
+  secrets or user files there; uploads must stay in `writable/` with access
+  checks.
+- Back up the database (`php mabika db:backup`) before `module:migrate`.
+  `module:remove` only deletes assets, not module tables.
+- In worker mode, restart workers after any module install, update or disable.
 
 ## Worker mode robustness
 

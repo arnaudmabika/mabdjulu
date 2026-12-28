@@ -14,14 +14,25 @@ middleware, forms, validation, Query Builder, migrations and a CLI.
 # Install in a new folder:
 composer create-project mabika/mabdjulu mon-blog
 cd mon-blog
-composer serve              # http://127.0.0.1:8000
+php mabika serve            # http://127.0.0.1:8000 (or composer serve)
+
+# Or by cloning the GitHub repository directly:
+git clone https://github.com/arnaudmabika/mabdjulu.git mon-blog
+cd mon-blog
+composer install
+php mabika init             # generate .env and run core migrations
+php mabika serve            # http://127.0.0.1:8000 (or composer serve)
 
 # Or in an existing repository:
 composer install
 php mabika init             # generate .env and run core migrations
 php mabika status           # core and application migration status
-composer serve              # http://127.0.0.1:8000
+php mabika serve            # http://127.0.0.1:8000 (or composer serve)
 ```
+
+`php mabika serve` runs `php -S 127.0.0.1:8000 -t public public/index.php`.
+Another address may be passed as an argument, for example
+`php mabika serve 127.0.0.1:8080`.
 
 ## Useful commands
 
@@ -35,15 +46,47 @@ composer serve              # http://127.0.0.1:8000
 | `php mabika init` | generate .env (with secrets) and migrate core |
 | `php mabika status` | migration status |
 | `php tools/coverage-threshold.php build/coverage/clover.xml 40` | CI coverage threshold check |
-| `php mabika make:migration name` | create a core migration |
+| `php mabika create migration:Name` | create an application migration |
 | `php mabika migrate` / `rollback` | apply / revert migrations |
 | `php mabika doctor` | check the environment (PHP, extensions, .env) |
 | `php mabika reset` | delete the database then re-initialise |
 | `php mabika db:backup [dest]` | back up SQLite databases |
 | `php mabika db:restore [file]` | restore a database from a backup |
 | `php mabika create module:name` | scaffold a module |
-| `php mabika module:search [term]` | search modules on Packagist |
+| `php mabika module:list` | list active modules |
+| `php mabika module:check` | validate manifests and dictionaries |
+| `php mabika module:install name` / `module:update name` | publish or republish module assets |
+| `php mabika module:migrate [name]` | run migrations for one module or all |
+| `php mabika module:remove name` | delete published assets for a module |
+| `php mabika serve [address]` | PHP development server (default 127.0.0.1:8000) |
+| `composer serve` | equivalent to `php mabika serve` (http://127.0.0.1:8000) |
 | `composer dev` | init then development server |
+
+## Module integration
+
+A module is a Composer package of type `mabdjulu-module` (kit v2: Bootstrap 5,
+HTMX, CSS, FR/EN dictionaries). It is discovered automatically after
+`composer require`: no route table or CORE file has to be modified.
+
+```bash
+composer require mabdjulu/mabjulu-utilisateurs
+php mabika module:list
+php mabika module:check
+php mabika module:install utilisateurs
+php mabika module:migrate utilisateurs
+```
+
+- `module:check` validates the `extra.mabdjulu.module` manifest, `{name}_`
+  prefixed dictionaries (FR/EN) and controllers.
+- `module:install` publishes assets to `public/assets/modules/{name}/`.
+- `module:migrate` applies module migrations (group `module:{name}`).
+- Controllers, views (`vue('name/path')`), dictionaries (`laLang()`), menu
+  entries and permissions are integrated through the framework extension points.
+- `app/Modules.php` (customizable zone) declares local development modules
+  (`chemins`) or hides one (`desactiver`).
+
+Full guide: [Modules and integration](MODULES.md) and the French
+[guide des modules](../../docs/MODULES.md).
 
 ## A real controller example
 
@@ -145,6 +188,9 @@ See [Worker mode](WORKER.md).
 - `app/AppConfigurations.php` — application configuration (roles, session
   preferences, pagination, default currency, CSRF).
 - `app/AppLanguage.php` — French/English dictionary.
+- `app/Modules.php` — module configuration (`chemins`, `desactiver`).
+- `modules/` — local development modules (optional).
+- `packages/module-kit/` — external module kit v2 source.
 - `public/` — entry points (`index.php`, `worker.php`) and assets.
 
 ## Next steps
@@ -152,6 +198,7 @@ See [Worker mode](WORKER.md).
 - [Architecture and request lifecycle](ARCHITECTURE.md)
 - [Architecture decisions (ADR)](ADR.md)
 - [PSR integration](PSR.md)
+- [Modules and integration](MODULES.md)
 - [Worker mode](WORKER.md)
 - [Migration guide to 1.0](MIGRATION.md)
 - [Documentation française](../../docs/DEMARRAGE.md)

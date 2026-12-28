@@ -8,7 +8,8 @@
    loop.
 2. **Router and HTTP pipeline** (`BaseControllers`): resolves the controller
    and method from URL segments (without the query string), builds a
-   `RequetePerso` and runs middleware.
+   `RequetePerso` and runs middleware. The controller is looked up in active
+   modules (`MabDJULU\ModuleKit\Registre`) before `App\Controllers\...`.
 3. **Middleware**: `SecurityHeadersMiddleware`, `ThrottleMiddleware`,
    `CsrfMiddleware`, `AuthMiddleware`, etc. They prepare the response
    (`preparerHtml()`, `preparerJson()`, `preparerTexte()`) and the pipeline
@@ -59,6 +60,7 @@ output buffers are flushed.
 | `Database\DatabaseInterface` | `Extras\Database\PdoDatabase` | prepared PDO access (query / execute) |
 | `Auth\AuthorizationService` | concrete service | public routes, admin role, non-admin access |
 | `Http\MiddlewareInterface` | middlewares in `app/Perso/Http` | HTTP pipeline |
+| `Extras\EventDispatcher` | concrete static dispatcher | application and module events |
 
 Contracts are resolved by `service(Interface::class)` through
 `Extras\Services\Conteneur`. An implementation can be replaced with
@@ -78,6 +80,48 @@ Contracts are resolved by `service(Interface::class)` through
 
 `ReponsePerso::contenu()` exposes the buffered content for PSR conversion.
 See [PSR.md](PSR.md).
+
+## External modules (kit v2)
+
+A module is a Composer package of type `mabdjulu-module` with an
+`extra.mabdjulu.module` manifest. Integrating it modifies neither the CORE nor
+initial files:
+
+```text
+app/Modules.php (chemins, desactiver) + vendor/composer/installed.json
+  → MabDJULU\ModuleKit\Registre (discovery and cache)
+      → Module (manifest validation, paths contained in the package)
+  → extension points:
+      Language          dictionaries {name}_* (FR/EN), application priority
+      vue()             app/Views/ then module views (_vue.php, .php)
+      BaseControllers   module controllers before App\Controllers\...
+      AuthorizationService  acces_non_admin
+      menus.php         menu entries
+      header.php        published stylesheets
+      mabika            module:{name} migrations
+      EventDispatcher   application and core events
+```
+
+- **Discovery**: installed packages of type `mabdjulu-module` and paths in
+  `app/Modules.php`. An invalid module is reported by `module:check` without
+  breaking the registry.
+- **Assets**: copied by `module:install` / `module:update` to
+  `public/assets/modules/{name}/`; `header.php` links declared stylesheets that
+  exist. Declared scripts are exposed by `Registre::scripts()` and published to
+  the same place.
+- **Migrations**: module `migrations/` folder, namespace
+  `{module namespace}Migrations`, group `module:{name}`; command
+  `php mabika module:migrate [name]`.
+- **Models and services**: `src/Models/` (extends `BaseModels`) and
+  `src/Services/` conventions; they use the `MyQueryPerso3` Query Builder.
+- **Events**: `App\Extras\EventDispatcher` exposes `on()`, `off()`,
+  `dispatch()`, `ecouteurs()` and `reinitialiser()`. Core events: `auth.login`
+  (authenticated user), `auth.login.failed` (identifier), `http.error` (`type`,
+  `statut`, `contexte`). A failing listener is ignored.
+- **Security**: CSRF on every mutating module form, URL segments, Query
+  Builder; no code runs through a Composer plugin at install time.
+
+Full guide: [MODULES.md](MODULES.md) and [French guide](../../docs/MODULES.md).
 
 ## Database
 

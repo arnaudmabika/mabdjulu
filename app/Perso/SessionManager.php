@@ -22,7 +22,7 @@ class SessionManager
                 'use_cookies' => 1,
                 'cookie_httponly' => 1,
                 'cookie_samesite' => 'Strict',
-                'cookie_secure' => isset($_SERVER['HTTPS'])
+                'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
             ]);
         }
 
@@ -111,9 +111,11 @@ class SessionManager
             if ($nomSession === false) {
                 $nomSession = 'PHPSESSID';
             }
+            $params = session_get_cookie_params();
             setcookie($nomSession, '', [
                 'expires' => time() - 3600,
-                'path' => '/',
+                'path' => $params['path'],
+                'domain' => $params['domain'],
                 'httponly' => true,
                 'samesite' => 'Strict',
                 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',

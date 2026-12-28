@@ -114,15 +114,16 @@
     <li><a href="#erreurs">17. Erreurs HTTP</a></li>
     <li><a href="#services">18. Services transverses</a></li>
     <li><a href="#migrations">19. Migrations et seeders</a></li>
-    <li><a href="#cli">20. CLI mabika</a></li>
-    <li><a href="#cache-logs-performance">21. Cache, logs, performance</a></li>
-    <li><a href="#securite">22. Sécurité</a></li>
-    <li><a href="#tests-qualite">23. Tests et qualité</a></li>
-    <li><a href="#assets">24. Assets et CSS</a></li>
-    <li><a href="#documentation-adr">25. Documentation et ADR</a></li>
-    <li><a href="#regles">26. Règles projet</a></li>
-    <li><a href="#depannage">27. Dépannage</a></li>
-    <li><a href="#aide-memoire">28. Aide-mémoire</a></li>
+    <li><a href="#modules">20. Modules externes (kit v2)</a></li>
+    <li><a href="#cli">21. CLI mabika</a></li>
+    <li><a href="#cache-logs-performance">22. Cache, logs, performance</a></li>
+    <li><a href="#securite">23. Sécurité</a></li>
+    <li><a href="#tests-qualite">24. Tests et qualité</a></li>
+    <li><a href="#assets">25. Assets et CSS</a></li>
+    <li><a href="#documentation-adr">26. Documentation et ADR</a></li>
+    <li><a href="#regles">27. Règles projet</a></li>
+    <li><a href="#depannage">28. Dépannage</a></li>
+    <li><a href="#aide-memoire">29. Aide-mémoire</a></li>
   </ul>
 </nav>
 
@@ -187,8 +188,8 @@ servent à PHPUnit, PHPStan et vfsStream.</p>
     vivent dans <code>app/</code>, hors du CORE.</li>
 </ul>
 
-<div class="tip">Cette documentation décrit l’état vérifié du 24/12/2026 :
-<strong>552 tests PHPUnit</strong>, <strong>3 162 assertions</strong>,
+<div class="tip">Cette documentation décrit l’état vérifié du 28/12/2026 :
+<strong>564 tests PHPUnit</strong>, <strong>3 486 assertions</strong>,
 PHPStan niveau 8 sans erreur, lint OK et <code>php mabika status</code> OK.</div>
 
 <h1 id="demarrage">2. Démarrage complet</h1>
@@ -206,14 +207,24 @@ PHPStan niveau 8 sans erreur, lint OK et <code>php mabika status</code> OK.</div
 <pre><code># Installation dans un nouveau dossier :
 composer create-project mabika/mabdjulu mon-blog
 cd mon-blog
-composer serve
+php mabika serve            # http://127.0.0.1:8000 (ou composer serve)
+
+# Ou par clonage direct du dépôt GitHub :
+git clone https://github.com/arnaudmabika/mabdjulu.git mon-blog
+cd mon-blog
+composer install
+php mabika init             # génère .env (secrets) et migre le cœur
+php mabika serve            # http://127.0.0.1:8000 (ou composer serve)
 
 # Ou dans un dépôt existant :
 composer install
 php mabika init             # génère .env (secrets) et migre le cœur
 php mabika status
-composer serve
-# ou : php -S 127.0.0.1:8000 -t public public/index.php</code></pre>
+php mabika serve            # http://127.0.0.1:8000 (ou composer serve)
+# ou : composer serve, ou php -S 127.0.0.1:8000 -t public public/index.php</code></pre>
+<p><code>php mabika serve</code> est l’équivalent de <code>composer serve</code> :
+il lance <code>php -S 127.0.0.1:8000 -t public public/index.php</code>. Une autre
+adresse peut être passée en argument (<code>php mabika serve 127.0.0.1:8080</code>).</p>
 <p>Ouvrez <code>http://127.0.0.1:8000</code>. La page d’accueil redirige vers
 <code>/login</code> si la session n’est pas connectée.</p>
 
@@ -243,7 +254,7 @@ composer check      # les trois vérifications principales</code></pre>
 
 <div class="note">Une application vierge n’a aucune migration dans
 <code>app/Database/Migrations/</code>. Créez les vôtres avec
-<code>php mabika make:migration nom</code>.</div>
+<code>php mabika create migration:Nom</code>.</div>
 
 <h1 id="premier-module">3. Premier module complet : Articles</h1>
 <p>Ce tutoriel construit un module CRUD complet, sécurisé et testable :
@@ -602,16 +613,19 @@ le champ caché <code>le__csrf</code> pour les formulaires POST. Pour du HTML
     <tr><td><code>app/Views/</code></td><td>Vues, gabarits d’erreur, fragments <code>includes/</code>.</td><td><code>includes/**</code> personnalisable</td></tr>
     <tr><td><code>app/Perso/</code></td><td>CORE : routeur, middlewares HTTP, Query Builder, formulaires, sessions, sécurité, erreurs, logs, CLI.</td><td>Stable (CORE)</td></tr>
     <tr><td><code>app/Perso/Database/Migrations/data/</code></td><td>Migrations du cœur : <code>CreateUsersTable</code>, <code>CreateConnexionsTable</code>, <code>AddUsersPreferences</code>.</td><td>Cœur</td></tr>
-    <tr><td><code>app/Extras/</code></td><td>Services transverses : Auth, Cache, Config, Database, Http, Logging, Security, Services, Storage.</td><td>Framework</td></tr>
+    <tr><td><code>app/Extras/</code></td><td>Services transverses : Auth, Cache, Config, Database, Http, Logging, Security, Services, Storage ; <code>EventDispatcher</code>.</td><td>Framework</td></tr>
+    <tr><td><code>packages/module-kit/</code></td><td>Kit des modules externes v2 : <code>Module</code>, <code>Registre</code>, <code>CliModules</code>.</td><td>Framework</td></tr>
+    <tr><td><code>modules/</code></td><td>Modules locaux en développement (optionnel, vide par défaut).</td><td>Application</td></tr>
     <tr><td><code>app/AppConfigurations.php</code></td><td>Routes publiques, alias, verbes, CSRF, middlewares, rôles, préférences.</td><td>Personnalisable</td></tr>
     <tr><td><code>app/AppLanguage.php</code></td><td>Dictionnaire FR/EN et langues acceptées.</td><td>Personnalisable</td></tr>
+    <tr><td><code>app/Modules.php</code></td><td>Configuration des modules : <code>chemins</code> (modules locaux) et <code>desactiver</code>.</td><td>Personnalisable</td></tr>
     <tr><td><code>app/Common.php</code></td><td>Helpers procéduraux de l’application.</td><td>Personnalisable</td></tr>
     <tr><td><code>app/Database/Migrations/</code></td><td>Migrations de l’application (vide par défaut).</td><td>Personnalisable</td></tr>
     <tr><td><code>public/</code></td><td><code>index.php</code>, <code>worker.php</code>, <code>.htaccess</code>, assets.</td><td>Racine web</td></tr>
-    <tr><td><code>public/assets/</code></td><td><code>css/theme.css</code>, <code>js/htmx*.js</code>, images.</td><td>Personnalisable</td></tr>
-    <tr><td><code>tests/</code></td><td>Suite PHPUnit (552 tests).</td><td>Tests</td></tr>
+    <tr><td><code>public/assets/</code></td><td><code>css/theme.css</code>, <code>js/htmx*.js</code>, images ; assets publiés des modules sous <code>modules/{nom}/</code>.</td><td>Personnalisable</td></tr>
+    <tr><td><code>tests/</code></td><td>Suite PHPUnit (564 tests).</td><td>Tests</td></tr>
     <tr><td><code>tools/</code></td><td><code>lint.php</code>, <code>coverage-threshold.php</code>, <code>verifier-chiffres-doc.php</code>.</td><td>Outils</td></tr>
-    <tr><td><code>docs/</code> et <code>mabdjulu.html</code></td><td>Guide, architecture, ADR.</td><td>Documentation</td></tr>
+    <tr><td><code>docs/</code> et <code>mabdjulu.html</code></td><td>Guide, architecture, ADR, modules (FR et EN).</td><td>Documentation</td></tr>
     <tr><td><code>writable/</code></td><td>Sessions, logs, cache, bases SQLite, stockage.</td><td>Non versionné</td></tr>
   </tbody>
 </table>
@@ -625,8 +639,8 @@ php.ini                    réglages PHP du projet
 .env / .env.example        configuration locale
 README.md / README.en.md / AGENTS.md / CHANGELOG.md / SECURITY.md / LICENSE
 mabdjulu.html / .pdf       guide complet
-docs/                      DEMARRAGE.md, ARCHITECTURE.md, ADR.md, WORKER.md
-docs/en/                   documentation anglaise (guide, migration, PSR, worker, sécurité)
+docs/                      DEMARRAGE.md, ARCHITECTURE.md, ADR.md, MODULES.md, WORKER.md
+docs/en/                   documentation anglaise (guide, modules, migration, PSR, worker, sécurité)
 .github/workflows/ci.yml   CI : lint, PHPStan, PHPUnit + seuil de couverture
 tools/lint.php             vérification de syntaxe
 tools/coverage-threshold.php  contrôle du seuil de couverture Clover</code></pre>
@@ -689,9 +703,14 @@ tools/coverage-threshold.php  contrôle du seuil de couverture Clover</code></pr
           → SecurityHeadersMiddleware
           → CacheHeadersMiddleware
           → DebugToolbarMiddleware (si actif)
-      → go() : vérification du verbe, chargement du contrôleur, appel de la méthode
+      → go() : vérification du verbe, chargement du contrôleur
+               (module actif via Registre, puis App\Controllers\...),
+               appel de la méthode
       → ReponsePerso::envoyer() (émet un éventuel contenu mis en tampon)
   → Réponse HTTP</code></pre>
+<p>Les événements cœur (<code>auth.login</code>, <code>auth.login.failed</code>,
+<code>http.error</code>) sont diffusés par <code>App\Extras\EventDispatcher</code>
+sans modifier le CORE.</p>
 <p>Les middlewares utilisent <code>preparerHtml()</code>, <code>preparerJson()</code>
 ou <code>preparerTexte()</code> : ils n’écrivent pas directement sur la sortie.
 <code>run()</code> appelle <code>envoyer()</code> une seule fois à la fin du
@@ -1411,6 +1430,12 @@ Conteneur::reinitialiser(); // isole les tests</code></pre>
     rotation de clés.</li>
   <li><code>Extras\Http\ErreurPage</code>, <code>FileRateLimiter</code>,
     <code>RouteContextInterface</code>.</li>
+  <li><code>Extras\EventDispatcher</code> : <code>on()</code>, <code>off()</code>,
+    <code>dispatch()</code>, <code>ecouteurs()</code>, <code>reinitialiser()</code> ;
+    événements <code>auth.login</code>, <code>auth.login.failed</code>,
+    <code>http.error</code>.</li>
+  <li><code>MabDJULU\ModuleKit\Module</code>, <code>Registre</code> : découverte,
+    validation et points d’extension des modules externes.</li>
 </ul>
 
 <h1 id="migrations">19. Migrations et seeders</h1>
@@ -1421,6 +1446,7 @@ Conteneur::reinitialiser(); // isole les tests</code></pre>
   <tbody>
     <tr><td>Cœur</td><td><code>app/Perso/Database/Migrations/data/</code></td><td><code>App\Perso\Database\Migrations</code></td><td><code>CreateUsersTable</code>, <code>CreateConnexionsTable</code>, <code>AddUsersPreferences</code>.</td></tr>
     <tr><td>Application</td><td><code>app/Database/Migrations/</code></td><td><code>App\Database\Migrations</code></td><td>Vos migrations (vide par défaut).</td></tr>
+    <tr><td>Modules</td><td><code>migrations/</code> du module</td><td><code>{namespace du module}Migrations</code></td><td><code>php mabika module:migrate [nom]</code> (groupe <code>module:{nom}</code>).</td></tr>
   </tbody>
 </table>
 
@@ -1495,11 +1521,171 @@ Il s'applique à la prochaine valeur puis se désactive. Les méthodes non
 aléatoires (<code>asciify()</code>, <code>locale()</code>) ou un appel invalide
 annulent l'état unique en attente.</p>
 
-<h1 id="cli">20. CLI mabika</h1>
+<h1 id="modules">20. Modules externes (kit v2)</h1>
+<p>Un module est un paquet Composer <code>type: mabdjulu-module</code> développé
+avec MabDJULU (contrôleurs, modèles, vues, <code>laLang()</code>, migrations,
+événements). Il est installé par <code>composer require</code> puis intégré par
+des commandes explicites <code>php mabika module:*</code>. Aucun plugin
+Composer n’exécute de code à l’installation et un module ne modifie jamais
+<code>app/Perso/</code>. Exemples publics :
+<code>mabdjulu/mabjulu-utilisateurs</code>, <code>mabdjulu/mabjulu-blog</code>,
+<code>mabdjulu/mabjulu-messagerie</code>.</p>
+
+<h2>Installer et intégrer un module</h2>
+<pre><code>composer require mabdjulu/mabjulu-utilisateurs
+php mabika module:list                 # modules actifs
+php mabika module:check                # manifestes, dictionnaires, doublons
+php mabika module:install utilisateurs # publie les assets
+php mabika module:migrate utilisateurs # migrations du module
+php mabika module:update utilisateurs  # après mise à jour du paquet
+php mabika module:remove utilisateurs  # retire les assets publiés</code></pre>
+<ul>
+  <li><strong>Découverte automatique</strong> : paquets installés de type
+    <code>mabdjulu-module</code> lus dans
+    <code>vendor/composer/installed.json</code>.</li>
+  <li><strong><code>app/Modules.php</code></strong> (zone personnalisable) :
+    <code>chemins</code> déclare des modules locaux en développement (chemins
+    absolus ou relatifs) et <code>desactiver</code> masque des modules sans les
+    désinstaller.</li>
+  <li><strong>Assets</strong> : copiés par <code>module:install</code> /
+    <code>module:update</code> vers <code>public/assets/modules/{nom}/</code>.
+    Les feuilles <code>styles</code> déclarées sont liées par
+    <code>app/Views/includes/header.php</code> si le fichier publié existe. Les
+    <code>scripts</code> déclarés sont publiés au même endroit et exposés par
+    <code>Registre::scripts()</code> ; liez-les depuis une vue du module ou un
+    fragment de <code>app/Views/includes/</code>.</li>
+  <li><strong>Migrations</strong> : dossier <code>migrations/</code> du module,
+    enregistrées dans la table <code>migrations</code> sous le groupe
+    <code>module:{nom}</code>. Sauvegardez la base
+    (<code>php mabika db:backup</code>) avant <code>module:migrate</code>.</li>
+  <li><strong>Désinstallation</strong> : <code>module:remove</code> ne supprime
+    que les assets publiés ; les tables et données du module restent en base.</li>
+</ul>
+
+<h2>Manifeste et conventions d’un module</h2>
+<pre><code>{
+  "name": "mabdjulu/mabjulu-messagerie",
+  "version": "3.0.0",
+  "type": "mabdjulu-module",
+  "autoload": {
+    "psr-4": {
+      "MabDJULU\\Modules\\Messagerie\\": "src/",
+      "MabDJULU\\Modules\\Messagerie\\Migrations\\": "migrations/"
+    }
+  },
+  "extra": {
+    "mabdjulu": {
+      "module": {
+        "nom": "messagerie",
+        "framework": "^1.3",
+        "namespace": "MabDJULU\\Modules\\Messagerie\\",
+        "controleurs": { "messagerie": "MabDJULU\\Modules\\Messagerie\\Controllers\\Messagerie" },
+        "vues": "views",
+        "dictionnaire": "dictionnaire.php",
+        "migrations": "migrations",
+        "assets": "assets",
+        "menu": [{ "cle": "messagerie_titre", "route": "messagerie/index", "permission": "messagerie_lire" }],
+        "permissions": ["messagerie_lire", "messagerie_ecrire"],
+        "styles": ["css/messagerie.css"],
+        "scripts": ["js/messagerie.js"],
+        "acces_non_admin": true
+      }
+    }
+  }
+}</code></pre>
+<ul>
+  <li>Nom en minuscules (<code>a-z</code>, <code>0-9</code>, tirets), version
+    <code>x.y.z</code>, contrainte <code>framework</code> compatible 1.3
+    (<code>^1.3</code>, <code>&gt;=1.3</code>, <code>1.3.*</code>).</li>
+  <li>Chaque contrôleur appartient au namespace du module ; chaque clé de
+    contrôleur ou de dictionnaire n’est déclarée que par un seul module.</li>
+  <li>Dictionnaire <code>dictionnaire.php</code> au format
+    <code>'cle' =&gt; ['FR', 'EN']</code>, clés préfixées par le nom du module
+    (<code>messagerie_titre</code>) ; FR et EN non vides. Les clés de
+    l’application (<code>AppLanguage::TRADUCTIONS</code>) gardent la priorité.</li>
+  <li>Chaque clé de <code>menu</code> existe dans le dictionnaire ; les chemins
+    déclarés restent contenus dans le dossier du module.</li>
+  <li><code>acces_non_admin: true</code> ouvre les routes du module aux comptes
+    non administrateurs ; à <code>false</code> (défaut) seuls les
+    administrateurs passent le pipeline. Le champ <code>permission</code> du
+    menu est déclaratif : le contrôleur applique les contrôles avec
+    <code>refuserSiNonAdmin()</code> ou <code>exigerPermission()</code>, et les
+    permissions accordées aux rôles sont déclarées dans
+    <code>AppConfigurations::ROLES_PERMISSIONS</code>.</li>
+</ul>
+
+<h2>Arborescence type</h2>
+<pre><code>modules/{nom}/
+  composer.json          manifeste extra.mabdjulu.module
+  dictionnaire.php       clés {nom}_* =&gt; [FR, EN]
+  src/Controllers/       contrôleurs (namespace du module)
+  src/Models/            modèles étendant App\Models\BaseModels
+  src/Services/          services propres au module (facultatif)
+  views/                 vues *_vue.php / *.php
+  migrations/            migrations du module
+  assets/css/            feuilles publiées
+  assets/js/             scripts publiés
+  docs/README.md         documentation française du module
+  docs/en/README.md      documentation anglaise du module</code></pre>
+
+<h2>Points d’extension et développement local</h2>
+<table>
+  <thead><tr><th>Point</th><th>Intégration</th></tr></thead>
+  <tbody>
+    <tr><td>Contrôleurs</td><td><code>BaseControllers::go()</code> résout la classe via le registre avant <code>App\Controllers\...</code> ; URL par segments (<code>/blog/index</code>).</td></tr>
+    <tr><td>Vues</td><td><code>vue('blog/index')</code> cherche dans <code>app/Views/</code> puis dans le module (<code>index_vue.php</code>, <code>index.php</code>).</td></tr>
+    <tr><td>Langue</td><td><code>laLang('blog_titre')</code> lit le dictionnaire du module fusionné ; <code>TranslatorInterface::ajouterDictionnaire()</code> ajoute sans écraser.</td></tr>
+    <tr><td>Modèles</td><td><code>src/Models/</code>, extends <code>App\Models\BaseModels</code>, Query Builder <code>MyQueryPerso3</code>.</td></tr>
+    <tr><td>Menu et accès</td><td><code>app/Views/includes/menus.php</code> affiche les entrées des modules actifs ; <code>AuthorizationService</code> applique <code>acces_non_admin</code>.</td></tr>
+    <tr><td>Migrations</td><td><code>php mabika module:migrate [nom]</code>, groupe <code>module:{nom}</code>.</td></tr>
+    <tr><td>Assets</td><td><code>public/assets/modules/{nom}/</code> ; styles liés par <code>header.php</code>, scripts exposés par <code>Registre::scripts()</code>.</td></tr>
+    <tr><td>Événements</td><td><code>App\Extras\EventDispatcher</code> : <code>on()</code>, <code>off()</code>, <code>dispatch()</code>, <code>ecouteurs()</code>, <code>reinitialiser()</code>.</td></tr>
+  </tbody>
+</table>
+<p>Pour créer un module local : <code>php mabika create module:nom</code> génère
+<code>modules/{nom}/</code> (manifeste, contrôleur, <code>src/Models/</code>,
+vue, dictionnaire, CSS, <code>migrations/</code>, docs FR/EN). Pour l’autoload,
+utilisez un dépôt Composer <code>path</code> (<code>composer config
+repositories.{nom} path modules/{nom}</code> puis <code>composer require
+mabdjulu/{nom}:@dev</code>), ou déclarez le chemin dans
+<code>app/Modules.php</code> et le mapping PSR-4 dans <code>composer.json</code>
+avant <code>composer dump-autoload</code>. En mode worker, redémarrez les
+workers après toute installation, mise à jour, désactivation ou modification de
+manifeste.</p>
+
+<h2>Événements cœur</h2>
+<pre><code>use App\Extras\EventDispatcher;
+
+EventDispatcher::on('auth.login', static function (object $utilisateur): void {
+    // journaliser la connexion...
+});
+EventDispatcher::on('http.error', static function (array $charge): void {
+    // $charge : type, statut, contexte
+});
+EventDispatcher::off('auth.login');</code></pre>
+<table>
+  <thead><tr><th>Événement</th><th>Charge</th></tr></thead>
+  <tbody>
+    <tr><td><code>auth.login</code></td><td>Objet utilisateur authentifié.</td></tr>
+    <tr><td><code>auth.login.failed</code></td><td>Identifiant saisi (chaîne).</td></tr>
+    <tr><td><code>http.error</code></td><td><code>array{type: string, statut: int, contexte: array}</code>.</td></tr>
+  </tbody>
+</table>
+<p>Un écouteur qui lève une exception est ignoré pour ne pas bloquer les
+autres. Il n’existe pas encore de hook de démarrage automatique de module :
+enregistrez les écouteurs dans <code>app/Common.php</code> (zone personnalisable)
+ou dans un service appelé explicitement par l’application. En mode worker, le
+registre des modules et les écouteurs restent en mémoire entre les requêtes.</p>
+<p>Guide complet : <code>docs/MODULES.md</code> (français) et
+<code>docs/en/MODULES.md</code> (anglais). Voir aussi
+<code>docs/ARCHITECTURE.md</code> et l’ADR-014.</p>
+
+<h1 id="cli">21. CLI mabika</h1>
 <table>
   <thead><tr><th>Commande</th><th>Effet</th></tr></thead>
   <tbody>
     <tr><td><code>php mabika init</code></td><td>Génère `.env` (mots de passe seed, clé de chiffrement) et lance les migrations du cœur.</td></tr>
+    <tr><td><code>php mabika serve [adresse]</code></td><td>Serveur PHP de développement (défaut <code>127.0.0.1:8000</code>) ; équivalent de <code>composer serve</code>.</td></tr>
     <tr><td><code>php mabika migrate</code></td><td>Migrations du cœur.</td></tr>
     <tr><td><code>php mabika app</code> (alias <code>particulier</code>, <code>run</code>)</td><td>Migrations de l’application.</td></tr>
     <tr><td><code>php mabika all</code></td><td>Toutes les migrations (cœur + application).</td></tr>
@@ -1514,8 +1700,12 @@ annulent l'état unique en attente.</p>
     <tr><td><code>php mabika db:restore [fichier]</code></td><td>Restaure une base depuis une sauvegarde.</td></tr>
     <tr><td><code>php mabika doctor</code></td><td>Diagnostic de l'environnement.</td></tr>
     <tr><td><code>php mabika reset</code></td><td>Supprime la base puis réinitialise.</td></tr>
-    <tr><td><code>php mabika create module:nom</code></td><td>Génère un module (scaffolding).</td></tr>
-    <tr><td><code>php mabika module:search [terme]</code></td><td>Cherche des modules sur Packagist.</td></tr>
+    <tr><td><code>php mabika create module:nom</code></td><td>Génère un module local (scaffolding).</td></tr>
+    <tr><td><code>php mabika module:list</code></td><td>Liste les modules actifs.</td></tr>
+    <tr><td><code>php mabika module:check</code></td><td>Vérifie manifestes, dictionnaires et doublons.</td></tr>
+    <tr><td><code>php mabika module:install nom</code>, <code>module:update nom</code></td><td>Publie ou republie les assets dans <code>public/assets/modules/{nom}/</code>.</td></tr>
+    <tr><td><code>php mabika module:migrate [nom]</code></td><td>Applique les migrations d’un module ou de tous (groupe <code>module:{nom}</code>).</td></tr>
+    <tr><td><code>php mabika module:remove nom</code></td><td>Retire les assets publiés d’un module (les tables restent).</td></tr>
     <tr><td><code>php mabika slugs:convert [--apply]</code></td><td>Outil applicatif <code>app/Database/Tools/SlugsCli.php</code> (slugs).</td></tr>
     <tr><td><code>php mabika help</code></td><td>Aide complète et alias.</td></tr>
   </tbody>
@@ -1527,7 +1717,7 @@ annulent l'état unique en attente.</p>
 <code>l:clear</code>, <code>l:prune</code>, <code>db</code>. Complétion shell
 dans <code>completions/</code>.</p>
 
-<h1 id="cache-logs-performance">21. Cache, logs, performance</h1>
+<h1 id="cache-logs-performance">22. Cache, logs, performance</h1>
 
 <h2>CachePerso / CacheInterface</h2>
 <pre><code>use App\Extras\Cache\CacheInterface;
@@ -1586,7 +1776,7 @@ niveaux (<code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code>,
     et compteur <code>$GLOBALS['nb_requetes_sql']</code>.</li>
 </ul>
 
-<h1 id="securite">22. Sécurité</h1>
+<h1 id="securite">23. Sécurité</h1>
 <ul>
   <li><strong>CSRF</strong> : jeton dans chaque formulaire mutant ; champ
     <code>le__csrf</code> ou en-tête <code>X-CSRF-Token</code> pour AJAX/htmx.
@@ -1622,10 +1812,10 @@ niveaux (<code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code>,
 </ul>
 <p>Checklist de déploiement détaillée dans <code>SECURITY.md</code>.</p>
 
-<h1 id="tests-qualite">23. Tests et qualité</h1>
-<pre><code>php tools/lint.php                              # syntaxe OK (212 fichiers PHP)
+<h1 id="tests-qualite">24. Tests et qualité</h1>
+<pre><code>php tools/lint.php                              # syntaxe OK (214 fichiers PHP)
 php vendor/bin/phpstan analyse --no-progress    # niveau 8, 0 erreur
-php vendor/bin/phpunit --no-coverage            # 552 tests, 3 162 assertions
+php vendor/bin/phpunit --no-coverage            # 564 tests, 3 486 assertions
 php mabika status                               # état des migrations
 composer check                                  # lint + analyse + tests</code></pre>
 <ul>
@@ -1657,7 +1847,7 @@ composer check                                  # lint + analyse + tests</code><
 <code>ReponsePerso::preparerHtml/Json/Texte</code> et <code>envoyer()</code> :
 aucune sortie parasite.</div>
 
-<h1 id="assets">24. Assets et CSS</h1>
+<h1 id="assets">25. Assets et CSS</h1>
 <table>
   <thead><tr><th>Chemin</th><th>État</th></tr></thead>
   <tbody>
@@ -1682,14 +1872,16 @@ aucune sortie parasite.</div>
     <code>AGENTS.md</code> si la règle « seul theme.css » change.</li>
 </ul>
 
-<h1 id="documentation-adr">25. Documentation et ADR</h1>
+<h1 id="documentation-adr">26. Documentation et ADR</h1>
 <table>
   <thead><tr><th>Fichier</th><th>Contenu</th></tr></thead>
   <tbody>
     <tr><td><code>mabdjulu.html</code></td><td>Ce guide complet (imprimable, thème clair/sombre).</td></tr>
     <tr><td><code>docs/DEMARRAGE.md</code></td><td>Guide de démarrage rapide, structure, commandes.</td></tr>
     <tr><td><code>docs/ARCHITECTURE.md</code></td><td>Couches, cycle de requête, services transverses, performance.</td></tr>
-    <tr><td><code>docs/ADR.md</code></td><td>Décisions : migrations hors CORE, AuthService, contrats, réponses tamponnées, grammaires SQL, pagination par vue, autorisation, couverture, <code>mabika init</code>, PHPStan sans baseline, ponts PSR, mode worker.</td></tr>
+    <tr><td><code>docs/MODULES.md</code>, <code>docs/en/MODULES.md</code></td><td>Intégration, écriture et sécurité des modules externes (kit v2).</td></tr>
+    <tr><td><code>docs/ADR.md</code>, <code>docs/en/ADR.md</code></td><td>Décisions : migrations hors CORE, AuthService, contrats, réponses tamponnées, grammaires SQL, pagination par vue, autorisation, couverture, <code>mabika init</code>, PHPStan sans baseline, ponts PSR, mode worker, modules externes (ADR-014), événements (ADR-015).</td></tr>
+    <tr><td><code>packages/module-kit/README.md</code></td><td>Kit des modules v2 : classes, commandes, conventions.</td></tr>
     <tr><td><code>SECURITY.md</code></td><td>Signalement de vulnérabilité et checklist de déploiement.</td></tr>
     <tr><td><code>CHANGELOG.md</code></td><td>Historique des versions et des changements.</td></tr>
   </tbody>
@@ -1698,7 +1890,7 @@ aucune sortie parasite.</div>
 des guides) et <code>DocumentationHtmlTest</code> (ancres du sommaire, liens
 internes, sections et commandes clés).</p>
 
-<h1 id="regles">26. Règles projet (AGENTS.md)</h1>
+<h1 id="regles">27. Règles projet (AGENTS.md)</h1>
 <ul>
   <li><strong>CSRF obligatoire</strong> sur tous les formulaires et appels
     mutants ; jamais d’exemption sans validation.</li>
@@ -1732,7 +1924,7 @@ internes, sections et commandes clés).</p>
 </ul>
 <p>Le détail complet et les exceptions sont dans <code>AGENTS.md</code>.</p>
 
-<h1 id="depannage">27. Dépannage</h1>
+<h1 id="depannage">28. Dépannage</h1>
 <table>
   <thead><tr><th>Symptôme</th><th>Cause et solution</th></tr></thead>
   <tbody>
@@ -1757,12 +1949,14 @@ internes, sections et commandes clés).</p>
   </tbody>
 </table>
 
-<h1 id="aide-memoire">28. Aide-mémoire</h1>
+<h1 id="aide-memoire">29. Aide-mémoire</h1>
 
 <h2>Commandes</h2>
 <pre><code>php mabika init / migrate / app / all / status / rollback / rollbackapp
+php mabika serve [adresse]
 php mabika create all:Articles / migration:Nom / controller:Nom / model:Nom / view:Nom
 php mabika seed / seed:Nom / logs / db:backup
+php mabika module:list / module:check / module:install nom / module:migrate [nom]
 composer serve / test / lint / analyse / check
 php tools/lint.php
 php vendor/bin/phpstan analyse --no-progress
@@ -1785,6 +1979,7 @@ php tools/coverage-threshold.php build/coverage/clover.xml 40</code></pre>
     <tr><td><code>estConnecte()</code>, <code>estAdmin()</code>, <code>role()</code>, <code>peut()</code>, <code>exigerRole()</code></td><td>Authentification et permissions.</td></tr>
     <tr><td><code>formatMil()</code>, <code>montant()</code>, <code>montantDevise()</code>, <code>argent()</code>, <code>dateDuJour()</code></td><td>Formatage (façade <code>Formatteur</code>).</td></tr>
     <tr><td><code>logs('canal')</code>, <code>cache()</code>, <code>debug()</code>, <code>preuve()</code></td><td>Journaux, cache, debug.</td></tr>
+    <tr><td><code>EventDispatcher::on/off/dispatch()</code></td><td>Événements applicatifs et cœur (<code>auth.login</code>, <code>http.error</code>).</td></tr>
   </tbody>
 </table>
 
@@ -1804,9 +1999,9 @@ php tools/coverage-threshold.php build/coverage/clover.xml 40</code></pre>
     <code>composer check</code> + <code>php mabika status</code>.</li>
 </ol>
 
-<p class="meta">Document généré le 21/12/2026 — MabDJULU, licence MIT. Voir aussi
-<code>docs/DEMARRAGE.md</code>, <code>docs/ARCHITECTURE.md</code> et
-<code>docs/ADR.md</code>.</p>
+<p class="meta">Document généré le 28/12/2026 — MabDJULU, licence MIT. Voir aussi
+<code>docs/DEMARRAGE.md</code>, <code>docs/ARCHITECTURE.md</code>,
+<code>docs/MODULES.md</code> et <code>docs/ADR.md</code>.</p>
 
 </main>
 </div>

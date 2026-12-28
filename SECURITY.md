@@ -47,12 +47,18 @@ Sont dans le périmètre :
   cache Redis, base de données, téléversements, PSR ;
 - le point d'entrée worker `public/worker.php` et la réinitialisation d'état
   entre requêtes ;
+- le kit de modules `packages/module-kit/` et la validation des manifestes
+  (`module:check`, chemins contenus dans le paquet) ;
 - les dépendances déclarées dans `composer.json` (signaler aussi en amont au
   projet concerné).
 
 Ne sont pas dans le périmètre :
 
 - les applications construites avec MabDJULU et leur code métier ;
+- le code métier des modules tiers : les modules sont des paquets Composer
+  exécutés avec les droits de l'application, à n'installer que depuis des
+  éditeurs de confiance et à vérifier (manifeste, contrôleurs, migrations),
+  mais les vulnérabilités propres à un module se signalent à son éditeur ;
 - une mauvaise configuration de déploiement (`APP_DEBUG=true` en production,
   `writable/` exposé, secrets dans le dépôt) ;
 - les versions de PHP ou de serveur web obsolètes ;
@@ -78,6 +84,28 @@ Ne sont pas dans le périmètre :
   `--watch` réservé au développement ;
 - ne pas stocker dans `$_SESSION` d'objets dont le destructeur produit une
   sortie ou pose des en-têtes (recommandation FrankenPHP en mode worker).
+
+## Modules tiers
+
+- N'installez que des modules dont vous avez vérifié le code et l'éditeur : un
+  module s'exécute dans le processus PHP de l'application et dispose des mêmes
+  accès (base, `writable/`, `public/`).
+- Lancez `php mabika module:check` avant `module:install` et `module:migrate` ;
+  corrigez toute violation de manifeste ou de dictionnaire.
+- Vérifiez les permissions déclarées et l'option `acces_non_admin` : à `false`
+  le module reste réservé aux administrateurs ; le contrôleur doit aussi
+  appliquer `refuserSiNonAdmin()` ou `exigerPermission()` pour les actions
+  sensibles.
+- Le jeton CSRF reste obligatoire dans chaque formulaire mutant du module
+  (`le__csrf`) et en en-tête `X-CSRF-Token` pour HTMX. N'ajoutez pas de route de
+  module dans `CSRF_EXEMPTIONS`.
+- Les assets publiés dans `public/assets/modules/{nom}/` sont publics : n'y
+  placez jamais de secrets ni de fichiers utilisateur ; les téléversements
+  doivent rester dans `writable/` avec un contrôle d'accès.
+- Sauvegardez la base (`php mabika db:backup`) avant `module:migrate`.
+  `module:remove` ne supprime que les assets, pas les tables du module.
+- En mode worker, redémarrez les workers après toute installation, mise à jour
+  ou désactivation de module.
 
 ## Robustesse du mode worker
 

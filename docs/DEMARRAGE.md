@@ -15,14 +15,25 @@ d'URL, middlewares, formulaires, validation, Query Builder, migrations et CLI.
 # Installation dans un nouveau dossier :
 composer create-project mabika/mabdjulu mon-blog
 cd mon-blog
-composer serve              # http://127.0.0.1:8000
+php mabika serve            # http://127.0.0.1:8000 (ou composer serve)
+
+# Ou par clonage direct du dépôt GitHub :
+git clone https://github.com/arnaudmabika/mabdjulu.git mon-blog
+cd mon-blog
+composer install
+php mabika init             # génère .env et lance les migrations du cœur
+php mabika serve            # http://127.0.0.1:8000 (ou composer serve)
 
 # Ou dans un dépôt existant :
 composer install
 php mabika init             # génère .env et lance les migrations du cœur
 php mabika status           # état des migrations cœur et application
-composer serve              # http://127.0.0.1:8000
+php mabika serve            # http://127.0.0.1:8000 (ou composer serve)
 ```
+
+`php mabika serve` lance `php -S 127.0.0.1:8000 -t public public/index.php`.
+Une autre adresse peut être passée en argument, par exemple
+`php mabika serve 127.0.0.1:8080`.
 
 ## Commandes utiles
 
@@ -36,15 +47,47 @@ composer serve              # http://127.0.0.1:8000
 | `php mabika init` | génère .env (secrets inclus) et migre le cœur |
 | `php mabika status` | état des migrations |
 | `php tools/coverage-threshold.php build/coverage/clover.xml 40` | vérifie le seuil de couverture en CI |
-| `php mabika make:migration nom` | nouvelle migration cœur |
+| `php mabika create migration:Nom` | nouvelle migration d'application |
 | `php mabika migrate` / `rollback` | applique / annule les migrations |
 | `php mabika doctor` | diagnostic de l'environnement (PHP, extensions, .env) |
 | `php mabika reset` | supprime la base puis réinitialise |
 | `php mabika db:backup [dest]` | sauvegarde les bases SQLite |
 | `php mabika db:restore [fichier]` | restaure une base depuis une sauvegarde |
 | `php mabika create module:nom` | génère un module (scaffolding) |
-| `php mabika module:search [terme]` | cherche des modules sur Packagist |
+| `php mabika module:list` | liste les modules actifs |
+| `php mabika module:check` | vérifie manifestes et dictionnaires |
+| `php mabika module:install nom` / `module:update nom` | publie ou republie les assets d'un module |
+| `php mabika module:migrate [nom]` | applique les migrations d'un module ou de tous |
+| `php mabika module:remove nom` | retire les assets publiés d'un module |
+| `php mabika serve [adresse]` | serveur PHP de développement (défaut 127.0.0.1:8000) |
+| `composer serve` | équivalent de `php mabika serve` (http://127.0.0.1:8000) |
 | `composer dev` | init puis serveur de développement |
+
+## Intégration des modules
+
+Un module est un paquet Composer `type: mabdjulu-module` (kit v2, Bootstrap 5,
+HTMX, CSS, dictionnaires FR/EN). Il est détecté automatiquement après
+`composer require` : aucune route ni aucun fichier du CORE n'est à modifier.
+
+```bash
+composer require mabdjulu/mabjulu-utilisateurs
+php mabika module:list
+php mabika module:check
+php mabika module:install utilisateurs
+php mabika module:migrate utilisateurs
+```
+
+- `module:check` valide le manifeste `extra.mabdjulu.module`, les dictionnaires
+  préfixés `{nom}_` (FR/EN) et les contrôleurs.
+- `module:install` publie les assets dans `public/assets/modules/{nom}/`.
+- `module:migrate` applique les migrations du module (groupe `module:{nom}`).
+- Les contrôleurs, vues (`vue('nom/chemin')`), dictionnaires (`laLang()`), menus
+  et permissions sont intégrés par les points d'extension du framework.
+- `app/Modules.php` (zone personnalisable) déclare des modules locaux en
+  développement (`chemins`) ou en désactive (`desactiver`).
+
+Guide complet : [Modules et intégration](MODULES.md) et
+[English modules guide](en/MODULES.md).
 
 ## Interopérabilité PSR
 
@@ -92,12 +135,16 @@ Voir [Mode worker](WORKER.md) et [Worker mode (anglais)](en/WORKER.md).
 - `app/AppConfigurations.php` : configuration personnalisable de l'application
   (rôles, préférences de session, pagination, devise par défaut, CSRF).
 - `app/AppLanguage.php` : dictionnaire français/anglais.
+- `app/Modules.php` : configuration des modules (`chemins`, `desactiver`).
+- `modules/` : modules locaux en développement (optionnel).
+- `packages/module-kit/` : kit des modules externes v2.
 - `public/` : point d'entrée (`index.php`, `worker.php`) et assets.
 
 ## Aller plus loin
 
 - [Architecture et cycle de vie d'une requête](ARCHITECTURE.md)
 - [Décisions d'architecture (ADR)](ADR.md)
+- [Modules et intégration](MODULES.md)
 - [Mode worker](WORKER.md)
 - [Documentation anglaise](../README.en.md)
 

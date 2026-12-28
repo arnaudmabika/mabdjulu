@@ -3,8 +3,9 @@
 MabDJULU is a lightweight generic PHP MVC framework (**PHP 8.2–8.6**):
 segment-based routing, middleware (security headers, CSRF, throttling,
 authentication), forms and typed validation, a multi-dialect Query Builder,
-sessions, cache, logs, migrations, the `mabika` CLI, PSR-7/11/15/17 bridges and
-FrankenPHP worker mode.
+sessions, cache, logs, migrations, the `mabika` CLI, PSR-7/11/15/17 bridges,
+FrankenPHP worker mode and external Composer modules (kit v2: Bootstrap 5,
+HTMX, CSS, FR/EN dictionaries). See [docs/en/MODULES.md](docs/en/MODULES.md).
 
 ## Requirements
 
@@ -16,7 +17,17 @@ FrankenPHP worker mode.
 ```bash
 composer create-project mabika/mabdjulu mon-blog
 cd mon-blog
-composer serve              # http://127.0.0.1:8000
+php mabika serve            # http://127.0.0.1:8000 (or composer serve)
+```
+
+Or by cloning the GitHub repository directly:
+
+```bash
+git clone https://github.com/arnaudmabika/mabdjulu.git mon-blog
+cd mon-blog
+composer install
+php mabika init             # generates .env with secrets and runs core migrations
+php mabika serve            # http://127.0.0.1:8000 (or composer serve)
 ```
 
 Or in an existing repository:
@@ -25,8 +36,26 @@ Or in an existing repository:
 composer install
 php mabika init             # generates .env with secrets and runs core migrations
 php mabika status           # core and application migration status
-composer serve              # http://127.0.0.1:8000
+php mabika serve            # http://127.0.0.1:8000 (or composer serve)
 ```
+
+## Module integration
+
+Modules are Composer packages of type `mabdjulu-module` (Bootstrap 5, HTMX,
+CSS, FR/EN dictionaries). Example with the Utilisateurs module:
+
+```bash
+composer require mabdjulu/mabjulu-utilisateurs
+php mabika module:list
+php mabika module:check
+php mabika module:install utilisateurs
+php mabika module:migrate utilisateurs
+```
+
+Installed modules are discovered automatically; `app/Modules.php` declares local
+development modules (`chemins`) or hides one (`desactiver`). See
+[docs/en/MODULES.md](docs/en/MODULES.md) and the French
+[guide des modules](../docs/MODULES.md).
 
 ## Checks
 
@@ -90,6 +119,10 @@ See [Worker mode](docs/en/WORKER.md) and the French [Mode worker](../docs/WORKER
 - `App\Perso\FakerPerso` — dependency-free fake data generator
   (`new FakerPerso('fr_FR', 42)`, `$this->faker` in seeders).
 - `App\Perso\ContexteExecution` — per-request HTTP context, reset by the worker.
+- `App\Extras\EventDispatcher` — application events (`on`, `off`, `dispatch`);
+  core events `auth.login`, `auth.login.failed`, `http.error`.
+- `MabDJULU\ModuleKit\Registre` and `Module` — external module discovery and
+  manifest validation (kit v2).
 
 ## Migrations
 
@@ -97,9 +130,10 @@ The CORE ships only the minimal `users` schema. Application migrations live in
 `app/Database/Migrations/`.
 
 ```bash
-php mabika make:migration create_table
+php mabika create migration:CreateTable
 php mabika migrate
 php mabika rollback
+php mabika module:migrate [name]
 ```
 
 ## Project layout
@@ -113,7 +147,10 @@ app/
   Extras/             optional cross-cutting components (including Http/Psr)
   AppConfigurations.php
   AppLanguage.php
+  Modules.php         module configuration (chemins, desactiver)
   Database/Migrations/  application migrations (empty by default)
+modules/              local development modules (optional)
+packages/module-kit/  module kit v2 source
 public/               entry points (index.php, worker.php) and assets
 tests/                PHPUnit suite
 docs/                 French documentation
@@ -126,6 +163,7 @@ docs/en/              English documentation
 - [Architecture and request lifecycle](docs/en/ARCHITECTURE.md)
 - [Architecture decisions (ADR)](docs/en/ADR.md)
 - [PSR integration](docs/en/PSR.md)
+- [Modules and integration](docs/en/MODULES.md)
 - [FrankenPHP worker mode](docs/en/WORKER.md)
 - [Migration guide to 1.0](docs/en/MIGRATION.md)
 - [Security policy](docs/en/SECURITY.md)

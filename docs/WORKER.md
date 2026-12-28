@@ -93,10 +93,15 @@ Entre deux requêtes, restent en mémoire notamment :
 - les classes chargées par l'autoload ;
 - les variables d'environnement chargées par `loadEnv()` ;
 - les instances statiques de `LogsPerso`, l'index de `CachePerso` et la
-  connexion PDO statique de `SQLPerso`.
+  connexion PDO statique de `SQLPerso` ;
+- le registre des modules (`MabDJULU\ModuleKit\Registre`) et ses dictionnaires
+  fusionnés ;
+- les écouteurs enregistrés dans `App\Extras\EventDispatcher`.
 
 Ne stockez pas de données propres à un utilisateur ou à une requête dans des
-propriétés statiques personnalisées. Si une application change de base par
+propriétés statiques personnalisées. Lors d'une installation, mise à jour,
+désactivation ou modification du manifeste d'un module, redémarrez les workers
+pour recharger le registre et les classes. Si une application change de base par
 requête (multi-locataire), vérifiez la connexion `SQLPerso` avant de vous
 appuyer sur ce cache.
 

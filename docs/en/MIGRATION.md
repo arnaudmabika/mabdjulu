@@ -235,6 +235,35 @@ See [WORKER.md](WORKER.md) and French [Mode worker](../../docs/WORKER.md).
 - To publish a release, tag the commit `v1.0.0` and submit the repository URL
   to Packagist; Composer picks up tagged versions automatically.
 
+## 9. Integrate modules (MabDJULU 1.3, kit v2)
+
+Version 1.3 adds external Composer modules (`type: mabdjulu-module`). Nothing
+changes for existing applications until a module is installed.
+
+```bash
+composer require mabdjulu/mabjulu-utilisateurs
+php mabika module:list
+php mabika module:check
+php mabika module:install utilisateurs
+php mabika module:migrate utilisateurs
+```
+
+- Installed modules are discovered automatically from
+  `vendor/composer/installed.json`; `app/Modules.php` (customizable zone)
+  declares local development modules (`chemins`) or hides one (`desactiver`).
+- `module:check` validates manifests, controller namespaces, FR/EN dictionaries
+  (`{name}_` prefix) and menu keys.
+- `module:install` / `module:update` publish assets to
+  `public/assets/modules/{name}/`; declared styles are linked by `header.php`,
+  declared scripts are exposed by `Registre::scripts()`.
+- `module:migrate [name]` runs module migrations recorded under the
+  `module:{name}` group; back up the database first.
+- Controllers, views, dictionaries, menu entries and `acces_non_admin` are
+  resolved through the 1.3 extension points; `App\Extras\EventDispatcher`
+  exposes `auth.login`, `auth.login.failed` and `http.error`.
+- `php mabika create module:nom` scaffolds a local module. See the full guide:
+  [MODULES.md](MODULES.md) and the French [guide des modules](../../docs/MODULES.md).
+
 ## Upgrade checklist
 
 ```bash
@@ -253,5 +282,7 @@ Then check your deployment:
 - [ ] encryption error handling catches `RuntimeException` (not only `\Error`);
 - [ ] PSR adapters wired where needed, with tests;
 - [ ] `public/worker.php` protected if worker mode is enabled;
+- [ ] modules installed from trusted sources, checked with `module:check`,
+  assets published and migrations backed up; workers restarted in worker mode;
 - [ ] secrets and `writable/` outside the web root, `APP_DEBUG=false` in
   production.

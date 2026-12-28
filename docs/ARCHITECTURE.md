@@ -8,7 +8,9 @@
    `frankenphp_handle_request()`.
 2. **Routeur et pipeline HTTP** (`BaseControllers`) : résout le contrôleur et la
    méthode depuis les segments d'URL (sans query string), construit une
-   `RequetePerso` et exécute les middlewares.
+   `RequetePerso` et exécute les middlewares. Le contrôleur est cherché dans
+   les modules actifs (`MabDJULU\ModuleKit\Registre`) avant
+   `App\Controllers\...`.
 3. **Middlewares** : `SecurityHeadersMiddleware`, `ThrottleMiddleware`,
    `CsrfMiddleware`, `AuthMiddleware`, etc. Ils préparent la réponse
    (`preparerHtml()`, `preparerJson()`, `preparerTexte()`) puis le pipeline
@@ -78,6 +80,49 @@ Les contrats sont résolus par `service(Interface::class)` via
 
 `ReponsePerso::contenu()` expose le contenu tamponné pour la conversion PSR.
 Voir [docs/en/PSR.md](en/PSR.md).
+
+## Modules externes (kit v2)
+
+Un module est un paquet Composer `type: mabdjulu-module` avec un manifeste
+`extra.mabdjulu.module`. Son intégration ne modifie ni le CORE ni les fichiers
+initiaux :
+
+```text
+app/Modules.php (chemins, desactiver) + vendor/composer/installed.json
+  → MabDJULU\ModuleKit\Registre (découverte et cache)
+      → Module (validation du manifeste, chemins contenus dans le paquet)
+  → points d'extension :
+      Language          dictionnaires {nom}_* (FR/EN), priorité à l'application
+      vue()             app/Views/ puis views du module (_vue.php, .php)
+      BaseControllers   contrôleurs du module avant App\Controllers\...
+      AuthorizationService  acces_non_admin
+      menus.php         entrées de menu
+      header.php        feuilles styles publiées
+      mabika            migrations module:{nom}
+      EventDispatcher   événements applicatifs et cœur
+```
+
+- **Découverte** : paquets installés de type `mabdjulu-module` et chemins de
+  `app/Modules.php`. Un module invalide est signalé par `module:check` sans
+  casser le registre.
+- **Assets** : copiés par `module:install` / `module:update` vers
+  `public/assets/modules/{nom}/` ; `header.php` lie les styles déclarés qui
+  existent. Les scripts déclarés sont exposés par `Registre::scripts()` et
+  publiés au même endroit.
+- **Migrations** : dossier `migrations/` du module, namespace
+  `{namespace du module}Migrations`, groupe `module:{nom}` ; commande
+  `php mabika module:migrate [nom]`.
+- **Modèles et services** : conventions `src/Models/` (extends `BaseModels`) et
+  `src/Services/` ; ils utilisent le Query Builder `MyQueryPerso3`.
+- **Événements** : `App\Extras\EventDispatcher` expose `on()`, `off()`,
+  `dispatch()`, `ecouteurs()` et `reinitialiser()`. Événements cœur :
+  `auth.login` (utilisateur authentifié), `auth.login.failed` (identifiant),
+  `http.error` (`type`, `statut`, `contexte`). Un écouteur en erreur est ignoré.
+- **Sécurité** : CSRF sur tous les formulaires mutants du module, segments
+  d'URL, Query Builder ; aucun code exécuté par un plugin Composer à
+  l'installation.
+
+Guide complet : [MODULES.md](MODULES.md) et [docs/en/MODULES.md](en/MODULES.md).
 
 ## Base de données
 

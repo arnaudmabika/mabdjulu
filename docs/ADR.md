@@ -136,12 +136,38 @@
   fonctionnalités par paquets Composer, sans modifier le CORE ni les fichiers
   initiaux, et en gardant Bootstrap 5, HTMX et CSS comme socle d'interface.
 - **Décision** : ajouter un manifeste `extra.mabdjulu.module` (paquet
-  `type: mabdjulu-module`), un registre qui découvre les modules installés et
-  `app/Modules.php`, et des points d'extension dans `Language` (dictionnaires
-  FR/EN préfixés), `vue()` (vues), `BaseControllers::go()` (contrôleurs),
-  `mabika` (migrations `module:{nom}`), `menus.php` (menu), `header.php`
-  (styles publiés) et `AuthorizationService` (`acces_non_admin`). Les assets
-  sont publiés dans `public/assets/modules/{nom}/` par des commandes
-  explicites `php mabika module:*` ; aucun plugin Composer n'exécute de code.
-- **Conséquence** : la version 1.3.0 accueille les modules v2. Un dictionnaire
-  de module n'écrase jamais `AppLanguage::TRADUCTIONS`. Voir `docs/MODULES.md`.
+  `type: mabdjulu-module`), une classe `Module` de validation et un registre
+  `Registre` qui découvre les paquets installés (`installed.json`) et les
+  chemins de `app/Modules.php` (`chemins`, `desactiver`). Les points
+  d'extension sont : `Language` (dictionnaires FR/EN préfixés `{nom}_`),
+  `vue()` (vues `{nom}/chemin`), `BaseControllers::go()` (contrôleurs),
+  `mabika` (migrations `module:{nom}`), `menus.php` (menu),
+  `header.php` (styles publiés), `AuthorizationService` (`acces_non_admin`)
+  et `App\Extras\EventDispatcher` (événements). Les modèles suivent la
+  convention `src/Models/` (extends `BaseModels`) et les services
+  `src/Services/`. Les assets sont publiés dans
+  `public/assets/modules/{nom}/` par les commandes explicites
+  `php mabika module:install|update|remove` ; `module:check` valide les
+  manifestes ; aucun plugin Composer n'exécute de code à l'installation.
+- **Conséquence** : la version 1.3 accueille les modules v2. Un dictionnaire de
+  module n'écrase jamais `AppLanguage::TRADUCTIONS`. Les tables d'un module
+  restent en base après `module:remove` ; l'intégration complète (installation,
+  assets, migrations, routes, permissions, événements, développement local) est
+  décrite dans `docs/MODULES.md` et `docs/en/MODULES.md`.
+
+## ADR-015 — Événements applicatifs sans modifier le CORE
+
+- **Contexte** : les applications et modules doivent pouvoir réagir aux actions
+  du framework (connexion, erreur HTTP) sans modifier `app/Perso/`.
+- **Décision** : fournir `App\Extras\EventDispatcher` avec des écouteurs
+  statiques par nom d'événement : `on()`, `off()`, `dispatch()`,
+  `ecouteurs()`, `reinitialiser()`. Le dispatcheur émet `auth.login` (objet
+  utilisateur), `auth.login.failed` (identifiant) et `http.error`
+  (`type`, `statut`, `contexte`). Un écouteur qui lève une exception est
+  ignoré ; les autres continuent d'être appelés. Il n'y a pas de hook de
+  démarrage automatique de module : les écouteurs sont enregistrés dans
+  `app/Common.php` ou par un service appelé par l'application.
+- **Conséquence** : les modules restent découplés du CORE et peuvent étendre le
+  comportement par événements. En mode worker, les écouteurs enregistrés
+  restent en mémoire entre les requêtes : ne pas y stocker de données propres à
+  un utilisateur ou à une requête.

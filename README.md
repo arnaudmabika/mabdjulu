@@ -14,7 +14,17 @@ Installation dans un nouveau dossier :
 ```bash
 composer create-project mabika/mabdjulu mon-blog
 cd mon-blog
-composer serve          # http://127.0.0.1:8000
+php mabika serve        # http://127.0.0.1:8000 (ou composer serve)
+```
+
+Ou par clonage direct du dépôt GitHub :
+
+```bash
+git clone https://github.com/arnaudmabika/mabdjulu.git mon-blog
+cd mon-blog
+composer install
+php mabika init         # génère .env (secrets) et migre le cœur
+php mabika serve        # http://127.0.0.1:8000 (ou composer serve)
 ```
 
 Ou dans un dépôt existant :
@@ -23,8 +33,26 @@ Ou dans un dépôt existant :
 composer install
 php mabika init             # génère .env (secrets) et migre le cœur
 php mabika status
-composer serve          # http://127.0.0.1:8000
+php mabika serve        # http://127.0.0.1:8000 (ou composer serve)
 ```
+
+## Intégration des modules
+
+Les modules sont des paquets Composer `type: mabdjulu-module` (Bootstrap 5,
+HTMX, CSS, dictionnaires FR/EN). Exemple avec le module Utilisateurs :
+
+```bash
+composer require mabdjulu/mabjulu-utilisateurs
+php mabika module:list
+php mabika module:check
+php mabika module:install utilisateurs
+php mabika module:migrate utilisateurs
+```
+
+Un module est détecté automatiquement ; `app/Modules.php` sert à déclarer des
+modules locaux en développement (`chemins`) ou à en désactiver (`desactiver`).
+Voir [docs/MODULES.md](docs/MODULES.md) (français) et
+[docs/en/MODULES.md](docs/en/MODULES.md) (anglais).
 
 ## Vérifications
 
@@ -86,6 +114,10 @@ Voir [Mode worker](docs/WORKER.md) (français) et [Worker mode](docs/en/WORKER.m
   (`new FakerPerso('fr_FR', 42)`, `$this->faker` dans les seeders).
 - `App\Perso\ContexteExecution` : contexte HTTP par requête, réinitialisé en
   mode worker.
+- `App\Extras\EventDispatcher` : événements applicatifs (`on`, `off`,
+  `dispatch`) ; événements cœur `auth.login`, `auth.login.failed`, `http.error`.
+- `MabDJULU\ModuleKit\Registre` et `Module` : découverte et validation des
+  modules externes (kit v2).
 
 ## Migrations
 
@@ -93,9 +125,10 @@ Le CORE fournit uniquement le schéma minimal `users`. Les migrations d'une
 application vivent dans `app/Database/Migrations/`.
 
 ```bash
-php mabika make:migration creer_table
+php mabika create migration:CreerTable
 php mabika migrate
 php mabika rollback
+php mabika module:migrate [nom]
 ```
 
 ## Structure
@@ -109,7 +142,10 @@ app/
   Extras/             briques transverses optionnelles (dont Http/Psr)
   AppConfigurations.php
   AppLanguage.php
+  Modules.php         configuration des modules (chemins, desactiver)
   Database/Migrations/  migrations applicatives (vide par défaut)
+modules/              modules locaux en développement (optionnel)
+packages/module-kit/  kit de modules v2 (source locale)
 public/               point d'entrée (index.php, worker.php) et assets
 tests/                suite PHPUnit
 docs/                 guide, architecture, ADR (français)
@@ -121,8 +157,10 @@ docs/en/              documentation anglaise
 - [Guide de démarrage](docs/DEMARRAGE.md)
 - [Architecture et cycle de vie d'une requête](docs/ARCHITECTURE.md)
 - [Décisions d'architecture](docs/ADR.md)
+- [Modules et intégration](docs/MODULES.md)
 - [Mode worker FrankenPHP](docs/WORKER.md)
 - [Politique de sécurité](SECURITY.md)
 - [English documentation](README.en.md)
+- [English modules guide](docs/en/MODULES.md)
 - [English migration guide](docs/en/MIGRATION.md)
 - [Journal des changements](CHANGELOG.md)
