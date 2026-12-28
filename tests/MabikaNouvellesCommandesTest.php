@@ -87,7 +87,7 @@ final class MabikaNouvellesCommandesTest extends TestCase
             [$code, $texte] = $this->execCli('reset');
             $this->assertSame(0, $code, $texte);
             $this->assertStringContainsString('Base réinitialisée', $texte);
-            $this->assertFileExists($db);
+            $this->assertFileExists($db, $texte);
         } finally {
             // restauration de la base d'origine
             if (is_file($backup)) {

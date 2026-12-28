@@ -249,13 +249,32 @@ final class AppConfigurations
     public const THROTTLE_FENETRE = 60;
 
     /**
-     * AuthMiddleware ajouté uniquement si PAGE_LOGIN=true.
+     * Middlewares globaux quand la page de connexion est active.
      *
-     * @var array<int, list<class-string<\App\Perso\Http\MiddlewareInterface>>>
+     * @var list<class-string<\App\Perso\Http\MiddlewareInterface>>
      */
-    private const MIDDLEWARES_AUTHENTIFICATION = [
-        0 => [],
-        1 => [\App\Perso\Http\AuthMiddleware::class],
+    private const MIDDLEWARES_AVEC_AUTH = [
+        \App\Perso\Http\ThrottleMiddleware::class,
+        \App\Perso\Http\CsrfMiddleware::class,
+        \App\Perso\Http\AuthMiddleware::class,
+        \App\Perso\Http\SecurityHeadersMiddleware::class,
+        \App\Perso\Http\CacheHeadersMiddleware::class,
+        \App\Extras\Http\ActivationDebugParDefautMiddleware::class,
+        \App\Perso\Http\DebugToolbarMiddleware::class,
+    ];
+
+    /**
+     * Middlewares globaux quand la page de connexion est désactivée.
+     *
+     * @var list<class-string<\App\Perso\Http\MiddlewareInterface>>
+     */
+    private const MIDDLEWARES_SANS_AUTH = [
+        \App\Perso\Http\ThrottleMiddleware::class,
+        \App\Perso\Http\CsrfMiddleware::class,
+        \App\Perso\Http\SecurityHeadersMiddleware::class,
+        \App\Perso\Http\CacheHeadersMiddleware::class,
+        \App\Extras\Http\ActivationDebugParDefautMiddleware::class,
+        \App\Perso\Http\DebugToolbarMiddleware::class,
     ];
 
     /**
@@ -268,15 +287,10 @@ final class AppConfigurations
      * Le throttle n'est posé que si la classe courante est concernée par
      * THROTTLE_ROUTES. AuthMiddleware n'est chargé que si PAGE_LOGIN=true.
      */
-    public const MIDDLEWARE_GLOBAUX = [
-        \App\Perso\Http\ThrottleMiddleware::class,
-        \App\Perso\Http\CsrfMiddleware::class,
-        ...self::MIDDLEWARES_AUTHENTIFICATION[(int) self::PAGE_LOGIN],
-        \App\Perso\Http\SecurityHeadersMiddleware::class,
-        \App\Perso\Http\CacheHeadersMiddleware::class,
-        \App\Extras\Http\ActivationDebugParDefautMiddleware::class,
-        \App\Perso\Http\DebugToolbarMiddleware::class,
-    ];
+    // @phpstan-ignore ternary.alwaysTrue
+    public const MIDDLEWARE_GLOBAUX = self::PAGE_LOGIN
+        ? self::MIDDLEWARES_AVEC_AUTH
+        : self::MIDDLEWARES_SANS_AUTH;
 
     // ─────────────────────────────────────────────────────────────
     // Autorisations des comptes non administrateurs
