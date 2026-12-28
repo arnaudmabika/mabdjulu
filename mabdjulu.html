@@ -1817,7 +1817,9 @@ niveaux (<code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code>,
 php vendor/bin/phpstan analyse --no-progress    # niveau 8, 0 erreur
 php vendor/bin/phpunit --no-coverage            # 564 tests, 3 486 assertions
 php mabika status                               # état des migrations
-composer check                                  # lint + analyse + tests</code></pre>
+composer check                                  # lint + analyse + tests
+php tools/verifier-chiffres-doc.php --maj       # met à jour les chiffres du guide
+php tools/generer-pdf.php                       # régénère mabdjulu.pdf (Edge/Chrome)</code></pre>
 <ul>
   <li><strong>PHPStan</strong> : niveau 8 sur tout <code>app/</code> et
     <code>tools/lint.php</code>, cible PHP 8.2, <strong>sans baseline</strong> :
@@ -1833,6 +1835,9 @@ composer check                                  # lint + analyse + tests</code><
     <code>PaginationVueTest</code>, <code>I18nEtLangueTest</code>,
     <code>MigrationsCoeurTest</code>, <code>ServicesTransversesTest</code>,
     <code>DocumentationTest</code>, <code>DocumentationHtmlTest</code>.</li>
+  <li><strong>Guide et PDF</strong> : <code>tools/verifier-chiffres-doc.php --maj</code>
+    actualise les chiffres de <code>mabdjulu.html</code> ; <code>tools/generer-pdf.php</code>
+    régénère <code>mabdjulu.pdf</code> avec Edge, Chrome ou Chromium.</li>
   <li><strong>Couverture</strong> : la CI produit un rapport Clover avec PCOV et
     exécute <code>tools/coverage-threshold.php build/coverage/clover.xml 40</code>.
     Le seuil de 40 % de lignes est réglable dans la CI ou avec

@@ -14,7 +14,7 @@ final class UtilisateursModuleTest extends TestCase
 
     protected function setUp(): void
     {
-        $dir = __DIR__ . '/Fixtures/modules/utilisateurs';
+        $dir = getenv('MABDJULU_MODULE_UTILISATEURS_DIR') ?: __DIR__ . '/Fixtures/modules/utilisateurs';
         if (!is_dir($dir)) {
             $this->markTestSkipped('Module utilisateurs introuvable : ' . $dir);
         }
@@ -30,7 +30,7 @@ final class UtilisateursModuleTest extends TestCase
 
     public function testDecouverte(): void
     {
-        $module = Module::depuisDossier($this->moduleDir, '1.3.3');
+        $module = Module::depuisDossier($this->moduleDir, Registre::versionFramework());
         $this->assertSame('utilisateurs', $module->nom);
         $this->assertSame('1.0.0', $module->version);
         $this->assertSame('^1.3', $module->frameworkRequis);
@@ -53,7 +53,7 @@ final class UtilisateursModuleTest extends TestCase
 
     public function testPrefixesDictionnaire(): void
     {
-        $module = Module::depuisDossier($this->moduleDir, '1.3.3');
+        $module = Module::depuisDossier($this->moduleDir, Registre::versionFramework());
         $dictionnaire = Module::lireDictionnaire($module->fichierDictionnaire, $module->nom);
         $this->assertNotEmpty($dictionnaire);
         foreach ($dictionnaire as $cle => $traductions) {
@@ -67,7 +67,7 @@ final class UtilisateursModuleTest extends TestCase
 
     public function testVuesEtAssets(): void
     {
-        $module = Module::depuisDossier($this->moduleDir, '1.3.3');
+        $module = Module::depuisDossier($this->moduleDir, Registre::versionFramework());
         $this->assertNotNull($module->dossierVues);
         $this->assertFileExists($module->dossierVues . '/index_vue.php');
         $this->assertNotNull($module->dossierAssets);
@@ -78,7 +78,7 @@ final class UtilisateursModuleTest extends TestCase
 
     public function testMigrations(): void
     {
-        $module = Module::depuisDossier($this->moduleDir, '1.3.3');
+        $module = Module::depuisDossier($this->moduleDir, Registre::versionFramework());
         $this->assertNotNull($module->dossierMigrations);
         $fichiers = glob($module->dossierMigrations . '/*.php') ?: [];
         $this->assertNotEmpty($fichiers);

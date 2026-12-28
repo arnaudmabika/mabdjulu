@@ -6,11 +6,29 @@ declare(strict_types=1);
  * Vérifie que les chiffres annoncés dans mabdjulu.html (nombre de tests,
  * d'assertions et de fichiers PHP) correspondent aux résultats réels.
  *
- * Usage : php tools/verifier-chiffres-doc.php
+ * Usage :
+ *   php tools/verifier-chiffres-doc.php [--junit=chemin] [--maj]
+ *
+ * --junit : lit les totaux d'un rapport JUnit PHPUnit au lieu de relancer la
+ *           suite (la CI passe build/coverage/junit.xml).
+ * --maj   : met à jour les chiffres de mabdjulu.html au lieu de les comparer.
  */
 
 $racine = dirname(__DIR__);
 $fichierHtml = $racine . '/mabdjulu.html';
+$fichierJunit = null;
+$maj = false;
+
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--maj') {
+        $maj = true;
+    } elseif (str_starts_with($argument, '--junit=')) {
+        $fichierJunit = substr($argument, strlen('--junit='));
+    } else {
+        fwrite(STDERR, "Option inconnue : $argument\n");
+        exit(1);
+    }
+}
 
 if (!is_file($fichierHtml)) {
     fwrite(STDERR, "Guide HTML introuvable : {$fichierHtml}\n");
@@ -55,6 +73,34 @@ function compterFichiersPhp(string $racine): int
     }
 
     return $fichiers;
+}
+
+/**
+ * Lit [tests, assertions] dans la racine d'un rapport JUnit PHPUnit.
+ *
+ * @return array{0:int,1:int}|null
+ */
+function lireJunit(string $fichier): ?array
+{
+    if (!is_file($fichier) || !is_readable($fichier)) {
+        return null;
+    }
+
+    $contenu = (string) file_get_contents($fichier);
+    // PHPUnit 10 laisse <testsuites> sans attributs : les totaux sont sur le
+    // premier <testsuite> enfant.
+    if (preg_match('/<(?:testsuites|testsuite)\b([^>]*\btests="\d+"[^>]*)>/', $contenu, $balise) !== 1) {
+        return null;
+    }
+
+    $attributs = $balise[1];
+    if (preg_match('/\btests="(\d+)"/', $attributs, $tests) !== 1
+        || preg_match('/\bassertions="(\d+)"/', $attributs, $assertions) !== 1
+    ) {
+        return null;
+    }
+
+    return [(int) $tests[1], (int) $assertions[1]];
 }
 
 /**
@@ -106,7 +152,115 @@ function lancerPhpunit(string $racine): ?array
     ];
 }
 
+/**
+ * Remplace les chiffres documentés dans le guide HTML.
+ */
+function majChiffres(string $html, int $tests, int $assertions, int $fichiers): ?string
+{
+    $assertionsTexte = number_format($assertions, 0, '', ' ');
+
+    $resultat = preg_replace_callback(
+        '/<strong>(\d[\d\x{00A0}\x{202F} ]*) tests PHPUnit<\/strong>,\s*<strong>(\d[\d\x{00A0}\x{202F} ]*) assertions<\/strong>/u',
+        static fn (): string => '<strong>' . $tests . ' tests PHPUnit</strong>, <strong>' . $assertionsTexte . ' assertions</strong>',
+        $html,
+        1,
+        $n1
+    );
+    if ($resultat === null || $n1 !== 1) {
+        return null;
+    }
+    $html = $resultat;
+
+    $resultat = preg_replace_callback(
+        '/Suite PHPUnit \((\d+) tests\)/',
+        static fn (): string => 'Suite PHPUnit (' . $tests . ' tests)',
+        $html,
+        1,
+        $n2
+    );
+    if ($resultat === null || $n2 !== 1) {
+        return null;
+    }
+    $html = $resultat;
+
+    $resultat = preg_replace_callback(
+        '/syntaxe OK \((\d+) fichiers PHP\)/',
+        static fn (): string => 'syntaxe OK (' . $fichiers . ' fichiers PHP)',
+        $html,
+        1,
+        $n3
+    );
+    if ($resultat === null || $n3 !== 1) {
+        return null;
+    }
+    $html = $resultat;
+
+    $resultat = preg_replace_callback(
+        '/phpunit --no-coverage(\s+# )\d+ tests,\s*[\d\x{00A0}\x{202F} ]+ assertions/u',
+        static fn (array $m): string => 'phpunit --no-coverage' . $m[1] . $tests . ' tests, ' . $assertionsTexte . ' assertions',
+        $html,
+        1,
+        $n4
+    );
+    if ($resultat === null || $n4 !== 1) {
+        return null;
+    }
+
+    return $resultat;
+}
+
 $erreurs = [];
+
+// Résultats réels.
+$reelsFichiers = compterFichiersPhp($racine);
+$reelsTests = null;
+$reelsAssertions = null;
+
+if ($fichierJunit !== null) {
+    if (!is_file($fichierJunit) && is_file($racine . '/' . ltrim($fichierJunit, '/\\'))) {
+        $fichierJunit = $racine . '/' . ltrim($fichierJunit, '/\\');
+    }
+    $resultatPhpunit = lireJunit($fichierJunit);
+    if ($resultatPhpunit === null) {
+        $erreurs[] = "Rapport JUnit introuvable ou illisible : {$fichierJunit}.";
+    } else {
+        [$reelsTests, $reelsAssertions] = $resultatPhpunit;
+    }
+} else {
+    $resultatPhpunit = lancerPhpunit($racine);
+    if ($resultatPhpunit === null) {
+        $erreurs[] = "Impossible de lancer PHPUnit.";
+    } elseif ($resultatPhpunit[0] === 0) {
+        $erreurs[] = "PHPUnit n'a pas retourné de total lisible (la suite a-t-elle échoué ?).";
+    } else {
+        [$reelsTests, $reelsAssertions] = $resultatPhpunit;
+    }
+}
+
+if ($maj) {
+    if ($erreurs !== [] || $reelsTests === null || $reelsAssertions === null) {
+        fwrite(STDERR, "Mise à jour impossible :\n");
+        foreach ($erreurs as $erreur) {
+            fwrite(STDERR, ' - ' . $erreur . "\n");
+        }
+        exit(1);
+    }
+
+    $nouveau = majChiffres($html, $reelsTests, $reelsAssertions, $reelsFichiers);
+    if ($nouveau === null) {
+        fwrite(STDERR, "Impossible de localiser les chiffres dans mabdjulu.html.\n");
+        exit(1);
+    }
+
+    file_put_contents($fichierHtml, $nouveau);
+    printf(
+        "Chiffres mis à jour dans mabdjulu.html : %d tests, %s assertions, %d fichiers PHP.\n",
+        $reelsTests,
+        number_format($reelsAssertions, 0, '', ' '),
+        $reelsFichiers
+    );
+    exit(0);
+}
 
 // Chiffres annoncés dans le guide : boîte « état vérifié ».
 if (!preg_match(
@@ -148,22 +302,6 @@ if (preg_match(
     $docAssertionsCommande = versEntier($commandeTests[2]);
 } else {
     $erreurs[] = "Impossible de lire les totaux dans l'exemple de commande PHPUnit.";
-}
-
-// Résultats réels.
-$reelsFichiers = compterFichiersPhp($racine);
-
-$resultatPhpunit = lancerPhpunit($racine);
-if ($resultatPhpunit === null) {
-    $erreurs[] = "Impossible de lancer PHPUnit.";
-    $reelsTests = null;
-    $reelsAssertions = null;
-} elseif ($resultatPhpunit[0] === 0) {
-    $erreurs[] = "PHPUnit n'a pas retourné de total lisible (la suite a-t-elle échoué ?).";
-    $reelsTests = null;
-    $reelsAssertions = null;
-} else {
-    [$reelsTests, $reelsAssertions] = $resultatPhpunit;
 }
 
 // Comparaisons.

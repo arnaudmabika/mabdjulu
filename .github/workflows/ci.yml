@@ -52,13 +52,41 @@ jobs:
       - name: Lancer les tests avec couverture
         run: |
           mkdir -p build/coverage
-          php vendor/bin/phpunit --coverage-text --coverage-clover build/coverage/clover.xml --colors=never
+          php vendor/bin/phpunit --coverage-text --coverage-clover build/coverage/clover.xml --log-junit build/coverage/junit.xml --colors=never
 
       - name: Vérifier le seuil de couverture
         run: php tools/coverage-threshold.php build/coverage/clover.xml 40
 
       - name: Vérifier les chiffres de la documentation
-        run: php tools/verifier-chiffres-doc.php
+        run: php tools/verifier-chiffres-doc.php --junit=build/coverage/junit.xml
+
+  modules-reels:
+    name: Modules réels
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, openssl, pdo_sqlite, sqlite3, zip
+          ini-values: date.timezone=UTC, memory_limit=512M
+
+      - name: Installer les dépendances
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Récupérer les modules réels
+        run: |
+          git clone --depth 1 https://github.com/arnaudmabika/mabdjulu-mabjulu-blog.git "$RUNNER_TEMP/module-blog"
+          git clone --depth 1 https://github.com/arnaudmabika/mabdjulu-mabjulu-utilisateurs.git "$RUNNER_TEMP/module-utilisateurs"
+
+      - name: Tester les modules réels
+        env:
+          MABDJULU_MODULE_BLOG_DIR: ${{ runner.temp }}/module-blog
+          MABDJULU_MODULE_UTILISATEURS_DIR: ${{ runner.temp }}/module-utilisateurs
+        run: php vendor/bin/phpunit --no-coverage --colors=never --filter 'BlogModuleTest|UtilisateursModuleTest'
 
   smoke-install:
     name: Smoke install

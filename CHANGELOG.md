@@ -12,8 +12,12 @@
 
 - Les tests des modules blog et utilisateurs utilisent des modules factices
   internes (`tests/Fixtures/modules/`) au lieu des dépôts voisins : la suite
-  et le contrôle des chiffres de la documentation sont identiques partout
-  (564 tests, 3 486 assertions, 221 fichiers PHP).
+  et le contrôle des chiffres de la documentation sont identiques partout.
+- Un job CI « Modules réels » clone les dépôts `mabdjulu-mabjulu-blog` et
+  `mabdjulu-mabjulu-utilisateurs` et lance leurs tests via
+  `MABDJULU_MODULE_BLOG_DIR` et `MABDJULU_MODULE_UTILISATEURS_DIR`.
+- Les tests des modules lisent la version du framework via
+  `Registre::versionFramework()` au lieu de `'1.3.3'` en dur.
 
 ### CLI
 
@@ -48,8 +52,17 @@
   `create module:nom`, désactivation et désinstallation.
 - Ajout d'ADR-015 sur `App\Extras\EventDispatcher` (événements `auth.login`,
   `auth.login.failed`, `http.error`).
-- Commandes de migration corrigées (`create migration:Nom`) et compteurs du
-  guide HTML mis à jour (564 tests, 3 486 assertions, 221 fichiers PHP).
+- Commandes de migration corrigées et compteurs du guide HTML et du PDF
+  mis à jour via `tools/verifier-chiffres-doc.php`.
+
+### Outillage
+
+- `tools/generer-pdf.php` régénère `mabdjulu.pdf` depuis `mabdjulu.html`
+  avec Edge, Chrome ou Chromium (option `--navigateur`, variable
+  `MABDJULU_BROWSER`).
+- `tools/verifier-chiffres-doc.php` accepte `--junit=chemin` pour lire les
+  totaux du rapport JUnit sans relancer PHPUnit, et `--maj` pour mettre à jour
+  les chiffres du guide HTML.
 
 ## [1.3.3] - 2026-12-25
 
