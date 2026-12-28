@@ -33,7 +33,7 @@ defined('DB_PATH') || define('DB_PATH', WRITABLE_PATH . 'bdd/');
 $sqlitePrivate = env('SQLITE_PRIVATE_PATH');
 $sqlitePublic  = env('SQLITE_PUBLIC_PATH');
 $racineProjet  = dirname(__FILE__, 3) . '/';
-defined('PRIVATE_DB_PATH') || define('PRIVATE_DB_PATH', (string) ($sqlitePrivate !== null && $sqlitePrivate !== '' ? $sqlitePrivate : $racineProjet . 'writable/tmp/MabDJULU/'));
+defined('PRIVATE_DB_PATH') || define('PRIVATE_DB_PATH', (string) ($sqlitePrivate !== null && $sqlitePrivate !== '' ? $sqlitePrivate : $racineProjet . 'writable/tmp/MABDJULU/'));
 defined('PUBLIC_DB_PATH') || define('PUBLIC_DB_PATH', (string) ($sqlitePublic !== null && $sqlitePublic !== '' ? $sqlitePublic : $racineProjet . 'writable/bdd/'));
 defined('TEMP_DB_PATH') || define('TEMP_DB_PATH', WRITABLE_PATH . 'tmp/');
 defined('TEMP_EXPORT_PATH') || define('TEMP_EXPORT_PATH', DB_PATH . 'tmp/');

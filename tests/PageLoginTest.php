@@ -150,7 +150,7 @@ final class PageLoginTest extends TestCase
     /**
      * Démarre le serveur PHP intégré, avec une surcouche AppConfigurations optionnelle.
      *
-     * @return array{process: resource, base: string, log: string}
+     * @return array{process: resource, base: string, log: string, routeur: string}
      */
     private function demarrerServeur(?string $override): array
     {
@@ -163,19 +163,26 @@ final class PageLoginTest extends TestCase
         $port = (int) substr($nom, strrpos($nom, ':') + 1);
 
         $log = sys_get_temp_dir() . '/mabdjulu_page_login_srv_' . bin2hex(random_bytes(4)) . '.log';
-        $commande = [PHP_BINARY];
+        $routeur = $this->racine . '/public/index.php';
         if ($override !== null) {
-            $commande[] = '-d';
-            $commande[] = 'auto_prepend_file=' . str_replace('\\', '/', $override);
+            // Script routeur temporaire : auto_prepend_file n'est pas appliqué
+            // au script routeur par toutes les versions de PHP (8.2, 8.3).
+            $routeur = sys_get_temp_dir() . '/mabdjulu_page_login_router_' . bin2hex(random_bytes(6)) . '.php';
+            file_put_contents(
+                $routeur,
+                "<?php\n"
+                . 'require ' . var_export($override, true) . ";\n"
+                . 'return require ' . var_export($this->racine . '/public/index.php', true) . ";\n"
+            );
         }
-        array_push(
-            $commande,
+        $commande = [
+            PHP_BINARY,
             '-S',
             '127.0.0.1:' . $port,
             '-t',
             $this->racine . '/public',
-            $this->racine . '/public/index.php'
-        );
+            $routeur,
+        ];
 
         $processus = proc_open(
             $commande,
@@ -200,7 +207,7 @@ final class PageLoginTest extends TestCase
             $connexion = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.1);
             if (is_resource($connexion)) {
                 fclose($connexion);
-                return ['process' => $processus, 'base' => $base, 'log' => $log];
+                return ['process' => $processus, 'base' => $base, 'log' => $log, 'routeur' => $routeur];
             }
             usleep(100000);
         }
@@ -213,7 +220,7 @@ final class PageLoginTest extends TestCase
     }
 
     /**
-     * @param array{process: resource, base: string, log: string} $serveur
+     * @param array{process: resource, base: string, log: string, routeur: string} $serveur
      */
     private function arreterServeur(array $serveur): void
     {
@@ -227,6 +234,9 @@ final class PageLoginTest extends TestCase
         }
         proc_close($serveur['process']);
         @unlink($serveur['log']);
+        if ($serveur['routeur'] !== $this->racine . '/public/index.php') {
+            @unlink($serveur['routeur']);
+        }
     }
 
     /**
