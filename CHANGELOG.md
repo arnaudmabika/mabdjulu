@@ -42,7 +42,7 @@
 - Ajout d'ADR-015 sur `App\Extras\EventDispatcher` (événements `auth.login`,
   `auth.login.failed`, `http.error`).
 - Commandes de migration corrigées (`create migration:Nom`) et compteurs du
-  guide HTML mis à jour (564 tests, 3 486 assertions, 214 fichiers PHP).
+  guide HTML mis à jour (564 tests, 3 179 assertions, 214 fichiers PHP).
 
 ## [1.3.3] - 2026-12-25
 
