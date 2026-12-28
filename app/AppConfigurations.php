@@ -105,7 +105,7 @@ final class AppConfigurations
      *
      * @var array<string, string>
      */
-    public const RENOMMAGE_CLASSES = self::RENOMMAGES_LOGIN[(int) self::PAGE_LOGIN] + [
+    public const RENOMMAGE_CLASSES = [
         // 'facturation' => 'factures',
     ];
 
@@ -407,7 +407,8 @@ final class AppConfigurations
     public static function classe(string $segment): string
     {
         /** @var array<string, string> $renommages */
-        $renommages = self::RENOMMAGE_CLASSES;
+        $renommages = self::RENOMMAGES_LOGIN[(int) self::PAGE_LOGIN]
+            + self::RENOMMAGE_CLASSES;
         return $renommages[$segment] ?? $segment;
     }
 
