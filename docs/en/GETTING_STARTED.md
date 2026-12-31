@@ -62,6 +62,27 @@ Another address may be passed as an argument, for example
 | `composer serve` | equivalent to `php mabika serve` (http://127.0.0.1:8000) |
 | `composer dev` | init then development server |
 
+## Dialect-specific migrations
+
+The target database is read from `.env`: `DB_SGBD=mysql|mariadb` with a
+non-empty `DB_NAME` turns on **MariaDB**, otherwise **SQLite** (default).
+
+| Item | SQLite | MariaDB / MySQL |
+|---|---|---|
+| Tracking table | `migrations` (SQLite) | `migrations` (InnoDB) |
+| CORE migrations | `app/Perso/Database/Migrations/data/` | `app/Perso/Database/Migrations/data/MariaDB/` |
+| Application migrations | `app/Database/Migrations/SQLite/`, else the flat folder | `app/Database/Migrations/MariaDB/` |
+| `php mabika migrate` | core + application (SQLite) | core + application (MariaDB) |
+
+CORE SQLite migrations are never replayed on MariaDB. To bootstrap migrations
+from an existing MariaDB database, one migration per table is generated
+(`CREATE TABLE IF NOT EXISTS`):
+
+```bash
+php tools/generer-migrations-mariadb.php                  # every table
+php tools/generer-migrations-mariadb.php 'notes_backup_%' # excluded table pattern
+```
+
 ## Module integration
 
 A module is a Composer package of type `mabdjulu-module` (kit v2: Bootstrap 5,

@@ -7,12 +7,16 @@ require_once dirname(__FILE__, 4) . '/vendor/autoload.php';
 
 use App\Perso\LogsPerso;
 use App\Perso\SQLPerso;
+use App\Perso\Database\Migrations\Dialecte;
 
 class Migrator
 {
     private \PDO $db;
     private string $migrationsTable = 'migrations';
     private string $seedsTable = 'seeds';
+
+    /** SGBD cible des migrations : 'sqlite' ou 'mariadb'. */
+    private string $dialecte = 'sqlite';
 
     /**
      * Groupes de migrations : nom => [namespace, libellé].
@@ -39,9 +43,16 @@ class Migrator
         'app'  => ['app', 'particuliers'],
     ];
 
-    public function __construct(string $dbName = '')
+    public function __construct(string $dbName = '', ?\PDO $pdo = null)
     {
-        $this->db = SQLPerso::sqlite3($dbName);
+        $this->dialecte = Dialecte::actif();
+        if ($pdo instanceof \PDO) {
+            $this->db = $pdo;
+        } elseif ($this->dialecte === Dialecte::MARIADB) {
+            $this->db = SQLPerso::connexion($dbName);
+        } else {
+            $this->db = SQLPerso::sqlite3($dbName);
+        }
         $this->initTracking();
     }
 
@@ -88,13 +99,15 @@ class Migrator
         return 'core';
     }
 
-    /** Dossier absolu des fichiers d'un groupe. */
+    /** Dossier absolu des fichiers d'un groupe, pour le SGBD actif. */
     private function chemin(string $groupe): string
     {
         if (isset(self::GROUPES[$groupe])) {
-            return $groupe === 'app'
+            $base = $groupe === 'app'
                 ? dirname(__DIR__, 2) . '/Database/Migrations'
                 : __DIR__ . '/Migrations/data';
+
+            return Dialecte::dossier($base, $this->dialecte);
         }
 
         return $this->groupesModules()[$groupe][2] ?? __DIR__ . '/Migrations/data';
@@ -121,6 +134,20 @@ class Migrator
 
     private function ensureTrackingTable(\PDO $pdo, string $table): void
     {
+        if ($this->dialecte === 'mariadb') {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `$table` (
+                `id` INT NOT NULL AUTO_INCREMENT,
+                `version` VARCHAR(255) NOT NULL,
+                `class` VARCHAR(255) NOT NULL,
+                `namespace` VARCHAR(255) NOT NULL DEFAULT '',
+                `group` VARCHAR(255) NOT NULL DEFAULT 'default',
+                `time` INT NOT NULL,
+                `batch` INT NOT NULL,
+                PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            return;
+        }
+
         $stmt = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='$table'");
         if (!$stmt->fetch()) {
             $pdo->exec("CREATE TABLE IF NOT EXISTS `$table` (
@@ -188,11 +215,18 @@ class Migrator
             }
 
             try {
-                $this->db->beginTransaction();
-                $migration = new $className();
+                // MariaDB/MySQL valide implicitement toute transaction sur un
+                // DDL : pas de beginTransaction() sur ce dialecte.
+                $transaction = $this->dialecte === 'sqlite';
+                if ($transaction) {
+                    $this->db->beginTransaction();
+                }
+                $migration = new $className('', $this->db);
                 $migration->up();
                 $this->recordMigration($this->db, $version, $className, $namespace, $groupe, $batch);
-                $this->db->commit();
+                if ($transaction && $this->db->inTransaction()) {
+                    $this->db->commit();
+                }
                 echo "✓ $version appliquée (batch: $batch)\n";
                 $count++;
             } catch (\Throwable $e) {
@@ -269,14 +303,19 @@ class Migrator
             }
 
             try {
-                $this->db->beginTransaction();
-                $instance = new $className();
+                $transaction = $this->dialecte === 'sqlite';
+                if ($transaction) {
+                    $this->db->beginTransaction();
+                }
+                $instance = new $className('', $this->db);
                 $instance->down();
                 $delete = $this->db->prepare(
                     "DELETE FROM {$this->migrationsTable} WHERE version = ? AND `group` IN ($in)"
                 );
                 $delete->execute(array_merge([$version], $groupes));
-                $this->db->commit();
+                if ($transaction && $this->db->inTransaction()) {
+                    $this->db->commit();
+                }
                 echo "✓ {$version} annulée\n";
                 $count++;
             } catch (\Throwable $e) {
@@ -339,7 +378,8 @@ class Migrator
             printf("%-30s %-10s %-20s\n", 'Version', 'Batch', 'Appliquée le');
             echo str_repeat('─', 80) . "\n";
 
-            $stmt = $this->db->prepare("SELECT version, batch, datetime(time, 'unixepoch') AS at
+            $date = $this->dialecte === 'mariadb' ? 'FROM_UNIXTIME(time)' : "datetime(time, 'unixepoch')";
+            $stmt = $this->db->prepare("SELECT version, batch, $date AS at
                                         FROM {$this->migrationsTable} WHERE `group` IN ($in)
                                         ORDER BY batch DESC, id DESC");
             $stmt->execute($groupes);
@@ -1119,9 +1159,10 @@ if ($action === 'create' && isset($argv[2]) && str_starts_with($argv[2], 'module
 }
 if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], true)) {
     match ($action) {
+        'core' => $getMigrator()->migrate('core'),
         'particulier', 'run', 'app' => $getMigrator()->migrate('app'),
-        'all' => ($getMigrator()->migrate('core') + $getMigrator()->migrate('app')),
-        default => $getMigrator()->migrate('core'),
+        // migrate | all : tout ce qui s'applique au SGBD actif (cœur + application).
+        default => ($getMigrator()->migrate('core') + $getMigrator()->migrate('app')),
     };
 } elseif (in_array($action, ['rollback', 'rollbackplus', 'rollbackapp'], true)) {
     $batch = isset($argv[2]) ? (int) $argv[2] : null;
@@ -1178,9 +1219,9 @@ if (in_array($action, ['migrate', 'core', 'particulier', 'run', 'app', 'all'], t
     echo "  php mabika doctor               Vérifier l'environnement
 ";
     echo "Migrations:\n";
-    echo "  php mabika migrate              Migrations du cœur (app/Perso/Database)\n";
+    echo "  php mabika migrate              Migrations du SGBD actif (cœur + application)\n";
     echo "  php mabika {app|particulier|run} Migrations de l'application (app/Database)\n";
-    echo "  php mabika all                  Toutes les migrations\n";
+    echo "  php mabika all                  Toutes les migrations du SGBD actif\n";
     echo "  php mabika rollback [batch]     Annuler le cœur (dernier batch ou N)\n";
     echo "  php mabika rollbackapp [batch]  Annuler l'application\n";
     echo "  php mabika fresh                Tout supprimer + remigrer (cœur)\n";

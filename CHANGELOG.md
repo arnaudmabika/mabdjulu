@@ -2,6 +2,25 @@
 
 ## [Non publié] - 2026-12-28
 
+### Migrations
+
+- Migrator dialecté SQLite / MariaDB : le SGBD cible est lu dans `.env`
+  (`DB_SGBD=mysql|mariadb` avec `DB_NAME` renseigné → MariaDB, sinon SQLite).
+  Nouvelle classe `App\Perso\Database\Migrations\Dialecte` (`actif()`,
+  `dossier()`).
+- Migrations séparées par dialecte : `app/Database/Migrations/MariaDB/` pour
+  MariaDB, `app/Database/Migrations/SQLite/` (sinon dossier plat historique)
+  pour SQLite ; les migrations SQLite du CORE
+  (`app/Perso/Database/Migrations/data/`) ne sont jamais rejouées sur MariaDB.
+- Table de suivi `migrations`/`seeds` créée avec la syntaxe du dialecte,
+  horodatage `FROM_UNIXTIME` en MariaDB, DDL MariaDB sans transaction (commit
+  implicite), PDO du Migrator injecté aux migrations.
+- `php mabika migrate` et `php mabika all` appliquent le cœur puis
+  l'application du dialecte actif ; `php mabika core` reste le cœur seul.
+- Nouvel outil `tools/generer-migrations-mariadb.php` : génère une migration
+  `CREATE TABLE IF NOT EXISTS` par table d'une base MariaDB existante (motifs
+  de tables exclus en arguments).
+
 ### Nettoyage
 
 - Suppression des fichiers de l'application de numérisation

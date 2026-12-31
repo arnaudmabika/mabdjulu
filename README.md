@@ -124,11 +124,22 @@ Voir [Mode worker](docs/WORKER.md) (français) et [Worker mode](docs/en/WORKER.m
 Le CORE fournit uniquement le schéma minimal `users`. Les migrations d'une
 application vivent dans `app/Database/Migrations/`.
 
+Le dialecte est choisi par `.env` : `DB_SGBD=mysql|mariadb` avec un `DB_NAME`
+renseigné → migrations MariaDB ; sinon SQLite (défaut). Chaque dialecte a ses
+propres fichiers :
+
+- `app/Database/Migrations/MariaDB/` (MariaDB/MySQL) ;
+- `app/Database/Migrations/SQLite/`, sinon le dossier plat historique (SQLite) ;
+- `app/Perso/Database/Migrations/data/` : migrations SQLite du CORE, jamais
+  rejouées sur MariaDB.
+
 ```bash
 php mabika create migration:CreerTable
-php mabika migrate
+php mabika migrate              # SGBD actif : cœur + application
+php mabika app                  # application seule
 php mabika rollback
 php mabika module:migrate [nom]
+php tools/generer-migrations-mariadb.php   # migrations MariaDB depuis une base existante
 ```
 
 ## Structure

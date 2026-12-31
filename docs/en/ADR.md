@@ -167,3 +167,22 @@
 - **Consequence**: modules stay decoupled from CORE and can extend behaviour
   through events. In worker mode, registered listeners remain in memory between
   requests: do not store user- or request-specific data in them.
+
+## ADR-016 — Dialect-specific migrations (SQLite / MariaDB)
+
+- **Context**: the legacy SQLite-only Migrator could not drive MariaDB, while
+  MariaDB applications (existing database) must also track their schema through
+  migrations without mixing file sets.
+- **Decision**: `App\Perso\Database\Migrations\Dialecte` picks the dialect
+  (`mariadb` when `DB_SGBD` is `mysql|mariadb` and `DB_NAME` is set, `sqlite`
+  otherwise). A group's migrations live in `<base>/MariaDB` (MariaDB) or
+  `<base>/SQLite` when present, else `<base>` (SQLite, legacy flat folder);
+  CORE SQLite migrations stay in `app/Perso/Database/Migrations/data` and are
+  never replayed on MariaDB. Tracking table uses the dialect syntax, MariaDB
+  DDL runs without a transaction (implicit commit), and status uses
+  `FROM_UNIXTIME`. `php mabika migrate` applies core then application for the
+  active dialect. `tools/generer-migrations-mariadb.php` generates one
+  idempotent migration per table from `SHOW CREATE TABLE`.
+- **Consequence**: both databases can coexist (legacy SQLite and MariaDB) with
+  separate migration sets; a SQLite migration never runs on MariaDB and vice
+  versa. Adding a dialect = one value in `Dialecte` and its folder.

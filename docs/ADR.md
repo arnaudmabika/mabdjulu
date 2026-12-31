@@ -171,3 +171,23 @@
   comportement par événements. En mode worker, les écouteurs enregistrés
   restent en mémoire entre les requêtes : ne pas y stocker de données propres à
   un utilisateur ou à une requête.
+
+## ADR-016 — Migrations par dialecte (SQLite / MariaDB)
+
+- **Contexte** : le Migrator SQLite historique ne savait piloter que SQLite,
+  alors que les applications MariaDB (base existante) doivent aussi suivre
+  leur schéma par migrations, sans mélanger les jeux de fichiers.
+- **Décision** : `App\Perso\Database\Migrations\Dialecte` choisit le dialecte
+  (`mariadb` si `DB_SGBD` vaut `mysql|mariadb` et `DB_NAME` est renseigné,
+  `sqlite` sinon). Les migrations d'un groupe vivent dans `<base>/MariaDB`
+  (MariaDB) ou `<base>/SQLite` si présent, sinon `<base>` (SQLite, dossier plat
+  historique) ; le CORE SQLite reste dans `app/Perso/Database/Migrations/data`
+  et n'est jamais rejoué sur MariaDB. Table de suivi créée avec la syntaxe du
+  dialecte, DDL MariaDB exécuté sans transaction (commit implicite),
+  `FROM_UNIXTIME` pour l'horodatage. `php mabika migrate` applique le cœur puis
+  l'application du dialecte actif. `tools/generer-migrations-mariadb.php`
+  produit une migration idempotente par table depuis `SHOW CREATE TABLE`.
+- **Conséquence** : les deux bases peuvent coexister (SQLite historique et
+  MariaDB) avec des jeux de migrations séparés ; une migration SQLite ne part
+  jamais sur MariaDB et inversement. Ajouter un dialecte = une valeur dans
+  `Dialecte` et son dossier.

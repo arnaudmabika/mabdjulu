@@ -129,11 +129,22 @@ See [Worker mode](docs/en/WORKER.md) and the French [Mode worker](../docs/WORKER
 The CORE ships only the minimal `users` schema. Application migrations live in
 `app/Database/Migrations/`.
 
+The dialect comes from `.env`: `DB_SGBD=mysql|mariadb` with a non-empty
+`DB_NAME` → MariaDB migrations; otherwise SQLite (default). Each dialect has
+its own files:
+
+- `app/Database/Migrations/MariaDB/` (MariaDB/MySQL);
+- `app/Database/Migrations/SQLite/`, otherwise the legacy flat folder (SQLite);
+- `app/Perso/Database/Migrations/data/`: CORE SQLite migrations, never replayed
+  on MariaDB.
+
 ```bash
 php mabika create migration:CreateTable
-php mabika migrate
+php mabika migrate              # active dialect: core + application
+php mabika app                  # application only
 php mabika rollback
 php mabika module:migrate [name]
+php tools/generer-migrations-mariadb.php   # MariaDB migrations from an existing database
 ```
 
 ## Project layout
