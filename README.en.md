@@ -129,14 +129,17 @@ See [Worker mode](docs/en/WORKER.md) and the French [Mode worker](../docs/WORKER
 The CORE ships only the minimal `users` schema. Application migrations live in
 `app/Database/Migrations/`.
 
-The dialect comes from `.env`: `DB_SGBD=mysql|mariadb` with a non-empty
-`DB_NAME` → MariaDB migrations; otherwise SQLite (default). Each dialect has
-its own files:
+The dialect comes from `.env`: `DB_SGBD` (`mysql|mariadb`, `pgsql`, …) with a
+non-empty `DB_NAME` → migrations of the chosen DBMS; otherwise SQLite
+(default). Each dialect has its dedicated subfolder, and SQLite migrations are
+the default set proposed to every other DBMS:
 
-- `app/Database/Migrations/MariaDB/` (MariaDB/MySQL);
-- `app/Database/Migrations/SQLite/`, otherwise the legacy flat folder (SQLite);
-- `app/Perso/Database/Migrations/data/`: CORE SQLite migrations, never replayed
-  on MariaDB.
+- `app/Database/Migrations/<Folder>/`: `MariaDB/`, `PostgreSQL/`, `SQLite/`…
+  used when it exists for the chosen DBMS;
+- otherwise the SQLite migrations: `app/Database/Migrations/SQLite/` when it
+exists, else the legacy flat folder (`app/Database/Migrations/`);
+- `app/Perso/Database/Migrations/data/`: CORE SQLite migrations, proposed by
+default (overridden by `data/MariaDB/`, `data/PostgreSQL/`, … when present).
 
 ```bash
 php mabika create migration:CreateTable
@@ -144,7 +147,7 @@ php mabika migrate              # active dialect: core + application
 php mabika app                  # application only
 php mabika rollback
 php mabika module:migrate [name]
-php tools/generer-migrations-mariadb.php   # MariaDB migrations from an existing database
+php tools/generer-migrations.php   # active dialect migrations from an existing database
 ```
 
 ## Project layout

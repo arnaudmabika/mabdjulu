@@ -106,10 +106,10 @@ final class GeneriqueEtenduTest extends TestCase
             dirname(__DIR__) . '/app/Perso/Database/Migrations/data/CreateUsersTable.php'
         );
         foreach (['categorie', 'genre', 'police', 'couleur', 'devise', 'tableau', 'versets'] as $colonne) {
-            $this->assertStringNotContainsString("`" . $colonne . "`", $source);
+            $this->assertStringNotContainsString("'" . $colonne . "'", $source);
         }
         foreach (['id', 'username', 'email', 'password', 'function', 'validite', 'menu_reduit'] as $colonne) {
-            $this->assertStringContainsString("`" . $colonne . "`", $source);
+            $this->assertStringContainsString("'" . $colonne . "'", $source);
         }
     }
 }

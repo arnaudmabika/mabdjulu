@@ -15,8 +15,11 @@ class Migrator
     private string $migrationsTable = 'migrations';
     private string $seedsTable = 'seeds';
 
-    /** SGBD cible des migrations : 'sqlite' ou 'mariadb'. */
+    /** Dialecte de migration lu dans .env (sqlite, mariadb, pgsql, …). */
     private string $dialecte = 'sqlite';
+
+    /** Driver PDO réel (sqlite, mysql, pgsql) : syntaxe SQL du suivi. */
+    private string $driver = 'sqlite';
 
     /**
      * Groupes de migrations : nom => [namespace, libellé].
@@ -48,11 +51,12 @@ class Migrator
         $this->dialecte = Dialecte::actif();
         if ($pdo instanceof \PDO) {
             $this->db = $pdo;
-        } elseif ($this->dialecte === Dialecte::MARIADB) {
-            $this->db = SQLPerso::connexion($dbName);
-        } else {
+        } elseif ($this->dialecte === Dialecte::SQLITE) {
             $this->db = SQLPerso::sqlite3($dbName);
+        } else {
+            $this->db = SQLPerso::connexion($dbName);
         }
+        $this->driver = strtolower((string) $this->db->getAttribute(\PDO::ATTR_DRIVER_NAME));
         $this->initTracking();
     }
 
@@ -134,7 +138,20 @@ class Migrator
 
     private function ensureTrackingTable(\PDO $pdo, string $table): void
     {
-        if ($this->dialecte === 'mariadb') {
+        if ($this->driver === 'pgsql') {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS \"$table\" (
+                \"id\" SERIAL PRIMARY KEY,
+                \"version\" VARCHAR(255) NOT NULL,
+                \"class\" VARCHAR(255) NOT NULL,
+                \"namespace\" VARCHAR(255) NOT NULL DEFAULT '',
+                \"group\" VARCHAR(255) NOT NULL DEFAULT 'default',
+                \"time\" INT NOT NULL,
+                \"batch\" INT NOT NULL
+            )");
+            return;
+        }
+
+        if ($this->driver === 'mysql') {
             $pdo->exec("CREATE TABLE IF NOT EXISTS `$table` (
                 `id` INT NOT NULL AUTO_INCREMENT,
                 `version` VARCHAR(255) NOT NULL,
@@ -148,6 +165,7 @@ class Migrator
             return;
         }
 
+        // SQLite (et driver par défaut) : table créée si absente de sqlite_master.
         $stmt = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='$table'");
         if (!$stmt->fetch()) {
             $pdo->exec("CREATE TABLE IF NOT EXISTS `$table` (
@@ -160,6 +178,28 @@ class Migrator
                 `batch` INTEGER NOT NULL
             )");
         }
+    }
+
+    /** Identifiant SQL protégé selon le driver (backticks MySQL/SQLite, guillemets PostgreSQL). */
+    private function ident(string $nom): string
+    {
+        return $this->driver === 'pgsql' ? '"' . $nom . '"' : '`' . $nom . '`';
+    }
+
+    /** Horodatage lisible de la colonne `time` (timestamp UNIX), selon le driver. */
+    private function dateSql(): string
+    {
+        return match ($this->driver) {
+            'mysql' => 'FROM_UNIXTIME(time)',
+            'pgsql' => 'to_timestamp(time)',
+            default => "datetime(time, 'unixepoch')",
+        };
+    }
+
+    /** Transaction autour d'une migration : SQLite uniquement (commit implicite du DDL ailleurs). */
+    private function avecTransaction(): bool
+    {
+        return $this->driver === 'sqlite';
     }
 
     // ── MIGRATE ──────────────────────────────────────────────────────────
@@ -215,9 +255,9 @@ class Migrator
             }
 
             try {
-                // MariaDB/MySQL valide implicitement toute transaction sur un
-                // DDL : pas de beginTransaction() sur ce dialecte.
-                $transaction = $this->dialecte === 'sqlite';
+                // MariaDB/MySQL (et autres SGBD) : pas de transaction autour
+                // d'un DDL (commit implicite côté MySQL), SQLite uniquement.
+                $transaction = $this->avecTransaction();
                 if ($transaction) {
                     $this->db->beginTransaction();
                 }
@@ -251,9 +291,10 @@ class Migrator
         $namespace = $this->namespaceGroupe($groupe);
 
         $in = implode(',', array_fill(0, count($groupes), '?'));
+        $grp = $this->ident('group');
         $stmt = $this->db->prepare(
             "SELECT version, class, batch FROM {$this->migrationsTable}
-             WHERE `group` IN ($in) ORDER BY id DESC"
+             WHERE $grp IN ($in) ORDER BY id DESC"
         );
         $stmt->execute($groupes);
         $migrations = $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -303,14 +344,14 @@ class Migrator
             }
 
             try {
-                $transaction = $this->dialecte === 'sqlite';
+                $transaction = $this->avecTransaction();
                 if ($transaction) {
                     $this->db->beginTransaction();
                 }
                 $instance = new $className('', $this->db);
                 $instance->down();
                 $delete = $this->db->prepare(
-                    "DELETE FROM {$this->migrationsTable} WHERE version = ? AND `group` IN ($in)"
+                    "DELETE FROM {$this->migrationsTable} WHERE version = ? AND $grp IN ($in)"
                 );
                 $delete->execute(array_merge([$version], $groupes));
                 if ($transaction && $this->db->inTransaction()) {
@@ -378,9 +419,10 @@ class Migrator
             printf("%-30s %-10s %-20s\n", 'Version', 'Batch', 'Appliquée le');
             echo str_repeat('─', 80) . "\n";
 
-            $date = $this->dialecte === 'mariadb' ? 'FROM_UNIXTIME(time)' : "datetime(time, 'unixepoch')";
+            $date = $this->dateSql();
+            $grp = $this->ident('group');
             $stmt = $this->db->prepare("SELECT version, batch, $date AS at
-                                        FROM {$this->migrationsTable} WHERE `group` IN ($in)
+                                        FROM {$this->migrationsTable} WHERE $grp IN ($in)
                                         ORDER BY batch DESC, id DESC");
             $stmt->execute($groupes);
             $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -568,23 +610,26 @@ PHP;
     {
         $groupes = self::ALIAS_ENREGISTRES[$group] ?? [$group];
         $in = implode(',', array_fill(0, count($groupes), '?'));
+        $grp = $this->ident('group');
         $stmt = $pdo->prepare("SELECT 1 FROM {$this->migrationsTable}
-                               WHERE version = ? AND `group` IN ($in)");
+                               WHERE version = ? AND $grp IN ($in)");
         $stmt->execute(array_merge([$version], $groupes));
         return (bool) $stmt->fetch();
     }
 
     private function recordMigration(\PDO $pdo, string $version, string $class, string $namespace, string $group, int $batch): void
     {
+        $grp = $this->ident('group');
         $stmt = $pdo->prepare("INSERT INTO {$this->migrationsTable}
-            (version, class, namespace, `group`, time, batch) VALUES (?,?,?,?,?,?)");
+            (version, class, namespace, $grp, time, batch) VALUES (?,?,?,?,?,?)");
         $stmt->execute([$version, $class, $namespace, $group, time(), $batch]);
     }
 
     private function recordSeed(string $version, string $class): void
     {
+        $grp = $this->ident('group');
         $stmt = $this->db->prepare("INSERT INTO {$this->seedsTable}
-            (version, class, namespace, `group`, time, batch) VALUES (?,?,'App\\\\Perso\\\\Database\\\\Seeds','seeds',?,1)");
+            (version, class, namespace, $grp, time, batch) VALUES (?,?,'App\\\\Perso\\\\Database\\\\Seeds','seeds',?,1)");
         $stmt->execute([$version, $class, time()]);
     }
 

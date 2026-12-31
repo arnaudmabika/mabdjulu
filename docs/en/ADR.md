@@ -168,21 +168,26 @@
   through events. In worker mode, registered listeners remain in memory between
   requests: do not store user- or request-specific data in them.
 
-## ADR-016 — Dialect-specific migrations (SQLite / MariaDB)
+## ADR-016 — Dialect-specific migrations (generic, SQLite fallback)
 
-- **Context**: the legacy SQLite-only Migrator could not drive MariaDB, while
-  MariaDB applications (existing database) must also track their schema through
-  migrations without mixing file sets.
+- **Context**: the legacy SQLite-only Migrator could not drive MariaDB,
+  PostgreSQL or any other DBMS, which must also track their schema through
+  migrations without hard-coding a database.
 - **Decision**: `App\Perso\Database\Migrations\Dialecte` picks the dialect
-  (`mariadb` when `DB_SGBD` is `mysql|mariadb` and `DB_NAME` is set, `sqlite`
-  otherwise). A group's migrations live in `<base>/MariaDB` (MariaDB) or
-  `<base>/SQLite` when present, else `<base>` (SQLite, legacy flat folder);
-  CORE SQLite migrations stay in `app/Perso/Database/Migrations/data` and are
-  never replayed on MariaDB. Tracking table uses the dialect syntax, MariaDB
-  DDL runs without a transaction (implicit commit), and status uses
-  `FROM_UNIXTIME`. `php mabika migrate` applies core then application for the
-  active dialect. `tools/generer-migrations-mariadb.php` generates one
-  idempotent migration per table from `SHOW CREATE TABLE`.
-- **Consequence**: both databases can coexist (legacy SQLite and MariaDB) with
-  separate migration sets; a SQLite migration never runs on MariaDB and vice
-  versa. Adding a dialect = one value in `Dialecte` and its folder.
+  from `.env`: normalised `DB_SGBD` (`mysql|mariadb` → `mariadb`,
+  `pgsql|postgres|postgresql` → `pgsql`, any other value kept as-is) when
+  `DB_NAME` is set, otherwise `sqlite`. A group's migrations live in
+  `<base>/<Dialect folder>` (`MariaDB`, `PostgreSQL`, `SQLite`,
+  `ucfirst(dialect)` for another DBMS) when it exists; otherwise the SQLite
+  migrations (`<base>/SQLite` when present, else `<base>`) are proposed to the
+  chosen DBMS. Tracking SQL follows the actual PDO driver (`sqlite`, `mysql`,
+  `pgsql`): identifiers, tracking table, timestamps
+  (`datetime(unixepoch)`, `FROM_UNIXTIME`, `to_timestamp`) and transactions
+  (SQLite only, DDL commits implicitly elsewhere). `php mabika migrate`
+  applies core then application for the active dialect.
+  `tools/generer-migrations.php` generates one idempotent migration per table
+  from the active dialect's existing database (SQLite, MariaDB/MySQL,
+  PostgreSQL).
+- **Consequence**: adding a DBMS needs no code: its dedicated folder is enough,
+  otherwise the SQLite set is used by default. SQLite migrations are the common
+  base; a non-portable migration must be overridden in the DBMS folder.

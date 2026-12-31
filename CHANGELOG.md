@@ -4,22 +4,26 @@
 
 ### Migrations
 
-- Migrator dialecté SQLite / MariaDB : le SGBD cible est lu dans `.env`
-  (`DB_SGBD=mysql|mariadb` avec `DB_NAME` renseigné → MariaDB, sinon SQLite).
-  Nouvelle classe `App\Perso\Database\Migrations\Dialecte` (`actif()`,
-  `dossier()`).
-- Migrations séparées par dialecte : `app/Database/Migrations/MariaDB/` pour
-  MariaDB, `app/Database/Migrations/SQLite/` (sinon dossier plat historique)
-  pour SQLite ; les migrations SQLite du CORE
-  (`app/Perso/Database/Migrations/data/`) ne sont jamais rejouées sur MariaDB.
-- Table de suivi `migrations`/`seeds` créée avec la syntaxe du dialecte,
-  horodatage `FROM_UNIXTIME` en MariaDB, DDL MariaDB sans transaction (commit
-  implicite), PDO du Migrator injecté aux migrations.
+- Migrator générique par dialecte : le SGBD cible est lu dans `.env`
+  (`DB_SGBD` normalisé — `mysql|mariadb` → `mariadb`, `pgsql|postgres|postgresql`
+  → `pgsql`, autre valeur conservée — dès que `DB_NAME` est renseigné, sinon
+  SQLite). Nouvelle classe `App\Perso\Database\Migrations\Dialecte`
+  (`actif()`, `nomDossier()`, `dossier()`).
+- Migrations par dialecte dans `<base>/<Dossier>` (`MariaDB/`, `PostgreSQL/`,
+  `SQLite/`, `ucfirst(dialecte)`) quand ce sous-dossier existe ; sinon les
+  migrations SQLite (`SQLite/` s'il existe, à défaut le dossier plat
+  historique) sont proposées au SGBD choisi.
+- Syntaxe SQL du suivi selon le driver PDO réel : identifiants (backticks ou
+  guillemets), table de suivi `migrations`/`seeds` (`AUTO_INCREMENT`,
+  `SERIAL`, `AUTOINCREMENT`), horodatage (`FROM_UNIXTIME`, `to_timestamp`,
+  `datetime(unixepoch)`), transactions limitées à SQLite (commit implicite du
+  DDL ailleurs), PDO du Migrator injecté aux migrations.
 - `php mabika migrate` et `php mabika all` appliquent le cœur puis
   l'application du dialecte actif ; `php mabika core` reste le cœur seul.
-- Nouvel outil `tools/generer-migrations-mariadb.php` : génère une migration
-  `CREATE TABLE IF NOT EXISTS` par table d'une base MariaDB existante (motifs
-  de tables exclus en arguments).
+- Nouvel outil générique `tools/generer-migrations.php` : génère dans le dossier
+  du dialecte actif une migration `CREATE TABLE IF NOT EXISTS` par table de la
+  base existante (SQLite, MariaDB/MySQL via `SHOW CREATE TABLE`, PostgreSQL via
+  `information_schema`), avec motifs de tables exclus en arguments.
 
 ### Nettoyage
 

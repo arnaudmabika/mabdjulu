@@ -64,23 +64,28 @@ Another address may be passed as an argument, for example
 
 ## Dialect-specific migrations
 
-The target database is read from `.env`: `DB_SGBD=mysql|mariadb` with a
-non-empty `DB_NAME` turns on **MariaDB**, otherwise **SQLite** (default).
+The target database is read from `.env`: `DB_SGBD` (`mysql|mariadb`, `pgsql`,
+…) with a non-empty `DB_NAME` turns on the matching dialect, otherwise
+**SQLite** (default). Each dialect has its dedicated subfolder; SQLite
+migrations are the default set proposed to every other DBMS.
 
-| Item | SQLite | MariaDB / MySQL |
+| Item | SQLite (default) | Chosen DBMS (MariaDB, PostgreSQL, …) |
 |---|---|---|
-| Tracking table | `migrations` (SQLite) | `migrations` (InnoDB) |
-| CORE migrations | `app/Perso/Database/Migrations/data/` | `app/Perso/Database/Migrations/data/MariaDB/` |
-| Application migrations | `app/Database/Migrations/SQLite/`, else the flat folder | `app/Database/Migrations/MariaDB/` |
-| `php mabika migrate` | core + application (SQLite) | core + application (MariaDB) |
+| Tracking table | `migrations` (SQLite) | `migrations` (PDO driver syntax) |
+| CORE migrations | `app/Perso/Database/Migrations/data/` | `data/<Folder>/` when present, else `data/` |
+| Application migrations | `app/Database/Migrations/SQLite/`, else the flat folder | `app/Database/Migrations/<Folder>/` when present, else SQLite |
+| `php mabika migrate` | core + application (SQLite) | core + application (active dialect) |
 
-CORE SQLite migrations are never replayed on MariaDB. To bootstrap migrations
-from an existing MariaDB database, one migration per table is generated
-(`CREATE TABLE IF NOT EXISTS`):
+Dedicated folders: `MariaDB` (mysql/mariadb), `PostgreSQL` (pgsql), `SQLite`,
+or `ucfirst(dialect)` for another DBMS. Tracking SQL (identifiers, tracking
+table, timestamps, transactions) follows the actual PDO driver.
+
+To bootstrap migrations from an existing database, one migration per table is
+generated (`CREATE TABLE IF NOT EXISTS`) into the active dialect folder:
 
 ```bash
-php tools/generer-migrations-mariadb.php                  # every table
-php tools/generer-migrations-mariadb.php 'notes_backup_%' # excluded table pattern
+php tools/generer-migrations.php                  # every table
+php tools/generer-migrations.php 'notes_backup_%' # excluded table pattern
 ```
 
 ## Module integration

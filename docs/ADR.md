@@ -172,22 +172,27 @@
   restent en mémoire entre les requêtes : ne pas y stocker de données propres à
   un utilisateur ou à une requête.
 
-## ADR-016 — Migrations par dialecte (SQLite / MariaDB)
+## ADR-016 — Migrations par dialecte (générique, repli SQLite)
 
 - **Contexte** : le Migrator SQLite historique ne savait piloter que SQLite,
-  alors que les applications MariaDB (base existante) doivent aussi suivre
-  leur schéma par migrations, sans mélanger les jeux de fichiers.
-- **Décision** : `App\Perso\Database\Migrations\Dialecte` choisit le dialecte
-  (`mariadb` si `DB_SGBD` vaut `mysql|mariadb` et `DB_NAME` est renseigné,
-  `sqlite` sinon). Les migrations d'un groupe vivent dans `<base>/MariaDB`
-  (MariaDB) ou `<base>/SQLite` si présent, sinon `<base>` (SQLite, dossier plat
-  historique) ; le CORE SQLite reste dans `app/Perso/Database/Migrations/data`
-  et n'est jamais rejoué sur MariaDB. Table de suivi créée avec la syntaxe du
-  dialecte, DDL MariaDB exécuté sans transaction (commit implicite),
-  `FROM_UNIXTIME` pour l'horodatage. `php mabika migrate` applique le cœur puis
-  l'application du dialecte actif. `tools/generer-migrations-mariadb.php`
-  produit une migration idempotente par table depuis `SHOW CREATE TABLE`.
-- **Conséquence** : les deux bases peuvent coexister (SQLite historique et
-  MariaDB) avec des jeux de migrations séparés ; une migration SQLite ne part
-  jamais sur MariaDB et inversement. Ajouter un dialecte = une valeur dans
-  `Dialecte` et son dossier.
+  alors que les applications MariaDB, PostgreSQL ou tout autre SGBD doivent
+  aussi suivre leur schéma par migrations, sans coder un SGBD en dur.
+- **Décision** : `App\Perso\Database\Migrations\Dialecte` choisit le
+  dialecte depuis `.env` : `DB_SGBD` normalisé (`mysql|mariadb` → `mariadb`,
+  `pgsql|postgres|postgresql` → `pgsql`, autre valeur conservée telle quelle)
+  dès que `DB_NAME` est renseigné, sinon `sqlite`. Les migrations d'un groupe
+  vivent dans `<base>/<Dossier du dialecte>` (`MariaDB`, `PostgreSQL`,
+  `SQLite`, `ucfirst(dialecte)` pour un autre SGBD) s'il existe ; sinon les
+  migrations SQLite (`<base>/SQLite` s'il existe, à défaut `<base>`) sont
+  proposées au SGBD choisi. La syntaxe SQL du suivi suit le driver PDO réel
+  (`sqlite`, `mysql`, `pgsql`) : identifiants, table de suivi, horodatage
+  (`datetime(unixepoch)`, `FROM_UNIXTIME`, `to_timestamp`) et transactions
+  (SQLite seulement, DDL à commit implicite ailleurs). `php mabika migrate`
+  applique le cœur puis l'application du dialecte actif.
+  `tools/generer-migrations.php` produit une migration idempotente par table
+  depuis la base existante du dialecte actif (SQLite, MariaDB/MySQL,
+  PostgreSQL).
+- **Conséquence** : ajouter un SGBD ne demande aucun code : son dossier dédié
+  suffit, sinon le jeu SQLite est utilisé par défaut. Les migrations SQLite
+  servent de base commune ; une migration non portable doit être surchargée
+  dans le dossier du SGBD concerné.

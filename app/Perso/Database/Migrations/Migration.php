@@ -91,16 +91,44 @@ abstract class Migration
         return $valeur;
     }
 
-    // ── Helpers de types SQLite compatibles ──────────────────────────────
+    // ── Helpers de types SQL génériques (selon le driver PDO) ────────────
+
+    /** Driver PDO réel (sqlite, mysql, pgsql) de la connexion de la migration. */
+    protected function driver(): string
+    {
+        return strtolower((string) $this->db->getAttribute(\PDO::ATTR_DRIVER_NAME));
+    }
 
     protected function int(int $constraint = 11, bool $unsigned = false, bool $autoIncrement = false): string
     {
-        return $autoIncrement ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : "INTEGER($constraint)";
+        $driver = $this->driver();
+        if ($autoIncrement) {
+            return match ($driver) {
+                'mysql' => 'INT' . ($constraint !== 11 ? "($constraint)" : '(11)')
+                    . ($unsigned ? ' UNSIGNED' : '') . ' NOT NULL AUTO_INCREMENT PRIMARY KEY',
+                'pgsql' => 'SERIAL PRIMARY KEY',
+                default => 'INTEGER PRIMARY KEY AUTOINCREMENT',
+            };
+        }
+
+        return match ($driver) {
+            'pgsql' => 'INTEGER',
+            'mysql' => "INTEGER($constraint)" . ($unsigned ? ' UNSIGNED' : ''),
+            default => "INTEGER($constraint)",
+        };
     }
 
     protected function integer(bool $autoIncrement = false): string
     {
-        return $autoIncrement ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INTEGER';
+        if ($autoIncrement) {
+            return match ($this->driver()) {
+                'mysql' => 'INT NOT NULL AUTO_INCREMENT PRIMARY KEY',
+                'pgsql' => 'SERIAL PRIMARY KEY',
+                default => 'INTEGER PRIMARY KEY AUTOINCREMENT',
+            };
+        }
+
+        return 'INTEGER';
     }
 
     protected function varchar(int $constraint = 255): string
@@ -115,7 +143,11 @@ abstract class Migration
 
     protected function boolean(): string
     {
-        return 'INTEGER DEFAULT 0';
+        return match ($this->driver()) {
+            'mysql' => 'TINYINT(1) DEFAULT 0',
+            'pgsql' => 'BOOLEAN DEFAULT FALSE',
+            default => 'INTEGER DEFAULT 0',
+        };
     }
 
     protected function decimal(int $precision = 10, int $scale = 2): string
@@ -125,22 +157,27 @@ abstract class Migration
 
     protected function date(): string
     {
-        return 'TEXT';
+        return $this->driver() === 'sqlite' ? 'TEXT' : 'DATE';
     }
 
     protected function datetime(): string
     {
-        return 'TEXT';
+        return match ($this->driver()) {
+            'mysql' => 'DATETIME',
+            'pgsql' => 'TIMESTAMP',
+            default => 'TEXT',
+        };
     }
 
     protected function timestamp(): string
     {
-        return 'TEXT DEFAULT CURRENT_TIMESTAMP';
+        $type = $this->driver() === 'sqlite' ? 'TEXT' : 'TIMESTAMP';
+        return $type . ' DEFAULT CURRENT_TIMESTAMP';
     }
 
     protected function json(): string
     {
-        return 'TEXT';
+        return $this->driver() === 'sqlite' ? 'TEXT' : 'JSON';
     }
 
     /**
